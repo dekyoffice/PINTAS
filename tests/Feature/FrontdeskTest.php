@@ -135,7 +135,7 @@ class FrontdeskTest extends TestCase
         $response->assertRedirect();
         $this->assertDatabaseHas('tickets', [
             'id' => $ticket->id,
-            'id_kategori_api' => $newKategori->id,
+            'id_layanan' => $newKategori->id,
         ]);
     }
 

@@ -33,7 +33,7 @@ class ReportController extends Controller
         }
 
         if ($kategoriId && $kategoriId !== 'all') {
-            $ticketQuery->where('id_kategori_api', $kategoriId);
+            $ticketQuery->where('id_layanan', $kategoriId);
         }
 
         // Hitung total tiket & metrik
@@ -59,7 +59,7 @@ class ReportController extends Controller
                 $staffTicketsQuery->whereDate('created_at', '<=', $endDate);
             }
             if ($kategoriId && $kategoriId !== 'all') {
-                $staffTicketsQuery->where('id_kategori_api', $kategoriId);
+                $staffTicketsQuery->where('id_layanan', $kategoriId);
             }
 
             $handled = (clone $staffTicketsQuery)->count();
@@ -116,7 +116,7 @@ class ReportController extends Controller
         $baseQuery = function () use ($kategoriId) {
             $q = Ticket::query();
             if ($kategoriId && $kategoriId !== 'all') {
-                $q->where('id_kategori_api', $kategoriId);
+                $q->where('id_layanan', $kategoriId);
             }
             return $q;
         };
@@ -259,7 +259,7 @@ class ReportController extends Controller
         }
 
         if ($kategoriId && $kategoriId !== 'all') {
-            $ticketQuery->where('id_kategori_api', $kategoriId);
+            $ticketQuery->where('id_layanan', $kategoriId);
         }
 
         $tickets = $ticketQuery->orderBy('created_at', 'desc')->get();
@@ -346,7 +346,7 @@ class ReportController extends Controller
         }
 
         if ($kategoriId && $kategoriId !== 'all') {
-            $ticketQuery->where('id_kategori_api', $kategoriId);
+            $ticketQuery->where('id_layanan', $kategoriId);
         }
 
         $tickets = $ticketQuery->orderBy('created_at', 'desc')->get();

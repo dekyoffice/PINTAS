@@ -43,7 +43,7 @@ class FrontdeskController extends Controller
         }
 
         if ($kategoriId) {
-            $query->where('id_kategori_api', $kategoriId);
+            $query->where('id_layanan', $kategoriId);
         }
 
         $tickets = $query->latest()->paginate(10)->withQueryString();
@@ -130,12 +130,18 @@ class FrontdeskController extends Controller
     public function ubahKategori(Request $request, Ticket $ticket): \Illuminate\Http\RedirectResponse
     {
         $request->validate([
-            'id_kategori_api' => 'required|exists:kategori_layanan,id',
+            'id_kategori_api' => 'nullable|exists:layanan,id',
+            'id_layanan' => 'nullable|exists:layanan,id',
         ]);
 
-        DB::transaction(function () use ($request, $ticket) {
+        $layananId = $request->id_layanan ?? $request->id_kategori_api;
+        if (! $layananId) {
+            return back()->withErrors(['id_kategori_api' => 'Layanan wajib dipilih.']);
+        }
+
+        DB::transaction(function () use ($layananId, $ticket) {
             $ticket->update([
-                'id_kategori_api' => $request->id_kategori_api,
+                'id_layanan' => $layananId,
             ]);
 
             RiwayatTiket::create([
@@ -179,7 +185,7 @@ class FrontdeskController extends Controller
         }
 
         if ($kategoriId) {
-            $query->where('id_kategori_api', $kategoriId);
+            $query->where('id_layanan', $kategoriId);
         }
 
         $myTickets = $query->orderBy('assigned_at', 'desc')->paginate(10)->withQueryString();

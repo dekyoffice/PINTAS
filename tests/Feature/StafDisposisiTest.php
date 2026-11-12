@@ -76,7 +76,7 @@ class StafDisposisiTest extends TestCase
         $this->assertDatabaseHas('tickets', [
             'id' => $this->ticket->id,
             'user_id' => $this->stafPenerima->id,
-            'id_kategori_api' => $this->kategoriBaru->id,
+            'id_layanan' => $this->kategoriBaru->id,
             'status' => 'progress',
         ]);
 

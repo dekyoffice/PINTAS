@@ -13,6 +13,7 @@ class Ticket extends Model
         'nomor_wa',
         'nama_pemohon',
         'keluhan',
+        'id_layanan',
         'id_kategori_api',
         'status',
         'assigned_at',
@@ -22,14 +23,41 @@ class Ticket extends Model
         'assigned_at' => 'datetime',
     ];
 
+    /**
+     * Accessor untuk kompatibilitas transisi kode yang membaca id_kategori_api
+     */
+    public function getIdKategoriApiAttribute()
+    {
+        return $this->attributes['id_layanan'] ?? null;
+    }
+
+    /**
+     * Mutator untuk kompatibilitas transisi kode yang mengisi id_kategori_api
+     */
+    public function setIdKategoriApiAttribute($value): void
+    {
+        $this->attributes['id_layanan'] = $value;
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
     }
 
+    /**
+     * Relasi ke master Layanan (Sesuai Class Diagram UML)
+     */
+    public function layanan(): BelongsTo
+    {
+        return $this->belongsTo(Layanan::class, 'id_layanan');
+    }
+
+    /**
+     * Alias kompatibilitas transisi ke relasi layanan()
+     */
     public function kategori(): BelongsTo
     {
-        return $this->belongsTo(KategoriLayanan::class, 'id_kategori_api');
+        return $this->layanan();
     }
 
     public function riwayat(): HasMany

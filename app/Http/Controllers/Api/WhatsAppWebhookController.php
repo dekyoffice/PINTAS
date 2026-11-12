@@ -111,7 +111,7 @@ class WhatsAppWebhookController extends Controller
                 'nomor_wa' => $normalizedNumber,
                 'nama_pemohon' => $namaPemohon,
                 'keluhan' => $keluhan,
-                'id_kategori_api' => $category->id,
+                'id_layanan' => $category->id,
                 'status' => 'open',
                 'assigned_at' => null,
             ]);

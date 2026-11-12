@@ -37,7 +37,7 @@ class AdminController extends Controller
             ->latest();
 
         if ($selectedCategory && $selectedCategory !== 'all') {
-            $query->where('id_kategori_api', $selectedCategory);
+            $query->where('id_layanan', $selectedCategory);
         }
 
         if ($selectedStatus && $selectedStatus !== 'all') {
