@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\Ticket;
+use App\Models\Layanan;
 use App\Models\KategoriLayanan;
 use App\Models\BidangStaf;
 use App\Models\WaLog;
@@ -213,5 +214,97 @@ class AdminController extends Controller
         $bidang->delete();
 
         return redirect()->route('admin.bidang.index')->with('success', 'Data bidang berhasil dihapus!');
+    }
+
+    /**
+     * Tampilkan Halaman Manajemen Layanan
+     */
+    public function indexLayanan(Request $request)
+    {
+        $query = Layanan::query();
+        $totalLayanan = Layanan::count();
+        $totalAktif = Layanan::where('status_aktif', true)->count();
+        $totalNonaktif = Layanan::where('status_aktif', false)->count();
+
+        $search = $request->input('search') ?? $request->input('q');
+        if ($search) {
+            $query->where('nama_layanan', 'like', "%{$search}%");
+        }
+
+        $statusFilter = $request->input('status');
+        if ($statusFilter === 'aktif') {
+            $query->where('status_aktif', true);
+        } elseif ($statusFilter === 'nonaktif') {
+            $query->where('status_aktif', false);
+        }
+
+        $layananList = $query->orderBy('nama_layanan', 'asc')->paginate(10)->withQueryString();
+
+        return view('admin.layanan.index', compact('layananList', 'totalLayanan', 'totalAktif', 'totalNonaktif', 'search', 'statusFilter'));
+    }
+
+    /**
+     * Tambah Layanan Baru
+     */
+    public function storeLayanan(Request $request)
+    {
+        $request->validate([
+            'nama_layanan' => 'required|string|max:255|unique:layanan,nama_layanan',
+        ], [
+            'nama_layanan.required' => 'Nama layanan wajib diisi.',
+            'nama_layanan.unique' => 'Nama layanan sudah terdaftar dalam sistem.',
+        ]);
+
+        Layanan::create([
+            'nama_layanan' => $request->nama_layanan,
+            'status_aktif' => true,
+        ]);
+
+        return redirect()->route('admin.layanan.index')->with('success', 'Data layanan berhasil ditambahkan!');
+    }
+
+    /**
+     * Perbarui Data Layanan
+     */
+    public function updateLayanan(Request $request, Layanan $layanan)
+    {
+        $request->validate([
+            'nama_layanan' => 'required|string|max:255|unique:layanan,nama_layanan,' . $layanan->id,
+        ], [
+            'nama_layanan.required' => 'Nama layanan wajib diisi.',
+            'nama_layanan.unique' => 'Nama layanan sudah terdaftar dalam sistem.',
+        ]);
+
+        $layanan->update([
+            'nama_layanan' => $request->nama_layanan,
+        ]);
+
+        return redirect()->route('admin.layanan.index')->with('success', 'Data layanan berhasil diperbarui!');
+    }
+
+    /**
+     * Ubah Status Aktif / Nonaktif Layanan (Sesuai Class Diagram UML)
+     */
+    public function toggleStatusLayanan(Layanan $layanan)
+    {
+        $layanan->toggleStatusAktif();
+        $statusLabel = $layanan->status_aktif ? 'diaktifkan' : 'dinonaktifkan';
+
+        return redirect()->route('admin.layanan.index')->with('success', "Status layanan \"{$layanan->nama_layanan}\" berhasil {$statusLabel}!");
+    }
+
+    /**
+     * Hapus Data Layanan (Jika belum ada tiket terkait)
+     */
+    public function destroyLayanan(Layanan $layanan)
+    {
+        $ticketCount = $layanan->tickets()->count();
+        if ($ticketCount > 0) {
+            return redirect()->route('admin.layanan.index')->with('error', "Tidak dapat menghapus layanan karena masih memiliki {$ticketCount} tiket terkait. Anda dapat menonaktifkan layanan ini agar tidak muncul pada katalog baru.");
+        }
+
+        $layanan->delete();
+
+        return redirect()->route('admin.layanan.index')->with('success', 'Data layanan berhasil dihapus!');
     }
 }
