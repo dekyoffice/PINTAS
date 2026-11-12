@@ -219,15 +219,14 @@
                     </div>
                 </div>
 
-                <!-- Section 3: Kategori Layanan & Petugas -->
+                <!-- Section 3: Layanan & Petugas -->
                 <div class="pt-4 space-y-2.5">
-                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Kategori
-                        Layanan</span>
+                    <span class="text-xs font-bold text-slate-400 uppercase tracking-wider block">Layanan</span>
                     <div class="flex flex-wrap items-center gap-2">
                         <span
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-navy-900 border border-blue-200">
                             <i class="fa-solid fa-network-wired text-navy-800 text-xs"></i>
-                            {{ $ticket->kategori->nama_layanan ?? 'Umum' }}
+                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
                         </span>
                         @if($ticket->user)
                             <span

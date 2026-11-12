@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BidangStaf;
-use App\Models\KategoriLayanan;
+use App\Models\Layanan;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -22,7 +22,7 @@ class ReportController extends Controller
         $kategoriId = $request->query('kategori_id', 'all');
 
         // Query tiket dengan filter tanggal dan kategori
-        $ticketQuery = Ticket::with(['user.bidangStaf', 'kategori']);
+        $ticketQuery = Ticket::with(['user.bidangStaf', 'layanan']);
 
         if ($startDate) {
             $ticketQuery->whereDate('created_at', '>=', $startDate);
@@ -81,7 +81,7 @@ class ReportController extends Controller
         });
 
         // Daftar kategori untuk dropdown
-        $categories = KategoriLayanan::where('status_aktif', true)->get();
+        $categories = Layanan::where('status_aktif', true)->orderBy('nama_layanan')->get();
 
         // Data tren grafik (Per Hari, Per Bulan, Per Tahun)
         $chartData = $this->getTrendChartData($startDate, $endDate, $kategoriId);
@@ -248,7 +248,7 @@ class ReportController extends Controller
         $kategoriId = $request->query('kategori_id', 'all');
         $format = $request->query('format', 'excel'); // excel / csv
 
-        $ticketQuery = Ticket::with(['user.bidangStaf', 'kategori']);
+        $ticketQuery = Ticket::with(['user.bidangStaf', 'layanan']);
 
         if ($startDate) {
             $ticketQuery->whereDate('created_at', '>=', $startDate);
@@ -335,7 +335,7 @@ class ReportController extends Controller
         $endDate = $request->query('end_date');
         $kategoriId = $request->query('kategori_id', 'all');
 
-        $ticketQuery = Ticket::with(['user.bidangStaf', 'kategori']);
+        $ticketQuery = Ticket::with(['user.bidangStaf', 'layanan']);
 
         if ($startDate) {
             $ticketQuery->whereDate('created_at', '>=', $startDate);
@@ -377,7 +377,7 @@ class ReportController extends Controller
 
         // Hitung data chart grafik tersinkronisasi dengan filter
         $chartData = $this->getTrendChartData($startDate, $endDate, $kategoriId);
-        $selectedKategori = ($kategoriId && $kategoriId !== 'all') ? KategoriLayanan::find($kategoriId) : null;
+        $selectedKategori = ($kategoriId && $kategoriId !== 'all') ? Layanan::find($kategoriId) : null;
         $period = $request->query('period', 'day');
 
         return view('admin.reports.print', compact(

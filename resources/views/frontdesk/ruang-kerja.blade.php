@@ -126,7 +126,7 @@
                                 <th class="py-3.5 px-5 font-semibold">ID Tiket</th>
                                 <th class="py-3.5 px-5 font-semibold">Pelapor &amp; No Whatsapp</th>
                                 <th class="py-3.5 px-5 font-semibold">Rincian Kendala</th>
-                                <th class="py-3.5 px-5 font-semibold">Kategori</th>
+                                <th class="py-3.5 px-5 font-semibold">Layanan</th>
                                 <th class="py-3.5 px-5 font-semibold">Waktu Penugasan</th>
                                 <th class="py-3.5 px-5 text-right font-semibold">Aksi</th>
                             </tr>
@@ -154,7 +154,7 @@
                                     <td class="py-4 px-5 align-top whitespace-nowrap">
                                         <span
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
-                                            {{ $ticket->kategori->nama_layanan ?? 'Umum' }}
+                                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
                                         </span>
                                     </td>
                                     <td class="py-4 px-5 align-top whitespace-nowrap">

@@ -118,7 +118,7 @@
                                 <th class="py-3.5 px-5 font-semibold">ID Tiket</th>
                                 <th class="py-3.5 px-5 font-semibold">Pelapor &amp; No Whatsapp</th>
                                 <th class="py-3.5 px-5 font-semibold">Rincian Kendala</th>
-                                <th class="py-3.5 px-5 font-semibold">Kategori</th>
+                                <th class="py-3.5 px-5 font-semibold">Layanan</th>
                                 <th class="py-3.5 px-5 font-semibold">Waktu Penugasan</th>
                                 <th class="py-3.5 px-5 text-right font-semibold">Aksi</th>
                             </tr>
@@ -146,7 +146,7 @@
                                     <td class="py-4 px-5 align-top whitespace-nowrap">
                                         <span
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
-                                            {{ $ticket->kategori->nama_layanan ?? 'Umum' }}
+                                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
                                         </span>
                                     </td>
                                     <td class="py-4 px-5 align-top whitespace-nowrap">
@@ -245,21 +245,21 @@
                             <span x-text="selectedTicket ? selectedTicket.keluhan : ''"></span>
                         </div>
 
-                        <!-- Ubah Label Layanan (Kategori) -->
+                        <!-- Ubah Label Layanan -->
                         <div>
                             <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">
-                                Kategori / Label Layanan Baru <span class="text-error">*</span>
+                                Layanan Baru <span class="text-error">*</span>
                             </label>
-                            <select name="id_kategori_api" required
+                            <select name="id_layanan" required
                                 class="w-full py-2.5 px-3 text-xs bg-surface-container-lowest border border-outline-variant/60 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-on-surface">
                                 @foreach($categories as $cat)
                                     <option value="{{ $cat->id }}"
-                                        :selected="selectedTicket && selectedTicket.id_kategori_api == {{ $cat->id }}">
+                                        :selected="selectedTicket && (selectedTicket.id_layanan == {{ $cat->id }} || selectedTicket.id_kategori_api == {{ $cat->id }})">
                                         {{ $cat->nama_layanan }}
                                     </option>
                                 @endforeach
                             </select>
-                            <p class="text-[11px] text-on-surface-variant mt-1">Perbarui kategori jika tiket ini dialihkan
+                            <p class="text-[11px] text-on-surface-variant mt-1">Perbarui layanan jika tiket ini dialihkan
                                 ke jenis layanan yang berbeda.</p>
                         </div>
 

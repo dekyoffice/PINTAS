@@ -127,7 +127,7 @@
                             @endif
                         </div>
 
-                        <!-- Dropdown Filter Kategori Layanan -->
+                        <!-- Dropdown Filter Layanan -->
                         <div class="w-full sm:w-64">
                             <select
                                 class="w-full py-2 px-3 font-body-sm text-body-sm bg-surface-container-lowest border border-outline-variant/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-on-surface shadow-xs cursor-pointer"
@@ -191,7 +191,7 @@
                         </thead>
                         <tbody class="font-body-sm text-body-sm text-on-surface divide-y divide-outline-variant/20" id="ticket-table-body">
                             @forelse($tickets as $ticket)
-                                <tr class="hover:bg-primary/5 transition-colors ticket-row" data-service="{{ $ticket->id_kategori_api }}">
+                                <tr class="hover:bg-primary/5 transition-colors ticket-row" data-service="{{ $ticket->id_layanan ?? $ticket->id_kategori_api }}">
                                     <!-- 1. ID & Urgensi -->
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         <div class="flex flex-col">
@@ -220,7 +220,7 @@
                                     <!-- 3. Label Layanan -->
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         <span class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
-                                            {{ $ticket->kategori->nama_layanan ?? 'Umum' }}
+                                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
                                         </span>
                                     </td>
 

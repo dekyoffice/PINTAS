@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Frontdesk;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Ticket;
+use App\Models\Layanan;
 use App\Models\KategoriLayanan;
 use App\Models\User;
 use App\Models\RiwayatTiket;
@@ -31,7 +32,7 @@ class FrontdeskController extends Controller
         $statOpen = Ticket::where('status', 'open')->count();
         $statClaimedFrontDesk = Ticket::where('status', 'progress')->count();
 
-        $query = Ticket::with(['kategori', 'user']);
+        $query = Ticket::with(['layanan', 'user']);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -47,7 +48,7 @@ class FrontdeskController extends Controller
         }
 
         $tickets = $query->latest()->paginate(10)->withQueryString();
-        $categories = KategoriLayanan::where('status_aktif', true)->get();
+        $categories = Layanan::getLayananAktif();
 
         // Staf bidang untuk modal distribusi
         $stafBidang = User::where('role', 'staf_bidang')->with('bidangStaf')->get();
@@ -171,7 +172,7 @@ class FrontdeskController extends Controller
             ->whereDate('updated_at', today())
             ->count();
 
-        $query = Ticket::with(['kategori'])
+        $query = Ticket::with(['layanan'])
             ->where('user_id', Auth::id())
             ->where('status', 'progress');
 
@@ -189,7 +190,7 @@ class FrontdeskController extends Controller
         }
 
         $myTickets = $query->orderBy('assigned_at', 'desc')->paginate(10)->withQueryString();
-        $categories = KategoriLayanan::where('status_aktif', true)->get();
+        $categories = Layanan::getLayananAktif();
 
         return view('frontdesk.ruang-kerja', compact(
             'statActive',
@@ -254,7 +255,7 @@ class FrontdeskController extends Controller
             ->count();
 
         // Query tiket yang sedang di-handle oleh staf bidang
-        $query = Ticket::with(['kategori', 'user.bidangStaf'])
+        $query = Ticket::with(['layanan', 'user.bidangStaf'])
             ->where('status', 'progress')
             ->whereHas('user', fn($q) => $q->where('role', 'staf_bidang'));
 

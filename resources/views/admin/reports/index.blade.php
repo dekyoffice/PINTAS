@@ -226,7 +226,7 @@
                 <th class="py-3.5 px-5 font-semibold w-28" scope="col">No Tiket</th>
                 <th class="py-3.5 px-5 font-semibold w-36" scope="col">Tgl Masuk</th>
                 <th class="py-3.5 px-5 font-semibold" scope="col">Pemohon</th>
-                <th class="py-3.5 px-5 font-semibold" scope="col">Kategori Layanan</th>
+                <th class="py-3.5 px-5 font-semibold" scope="col">Layanan</th>
                 <th class="py-3.5 px-5 font-semibold" scope="col">Kendala</th>
                 <th class="py-3.5 px-5 font-semibold" scope="col">Penanggung Jawab</th>
                 <th class="py-3.5 px-5 font-semibold text-center w-28" scope="col">Status</th>
@@ -258,10 +258,10 @@
                     </div>
                   </td>
 
-                  <!-- Kategori Layanan -->
+                  <!-- Layanan -->
                   <td class="py-4 px-5 whitespace-nowrap">
                     <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-surface-container text-on-surface border border-outline-variant/30">
-                      {{ $t->kategori->nama_layanan ?? 'Umum' }}
+                      {{ $t->layanan->nama_layanan ?? ($t->kategori->nama_layanan ?? 'Umum') }}
                     </span>
                   </td>
 

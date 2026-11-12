@@ -133,7 +133,7 @@
                                 <th class="py-3.5 px-5 font-semibold">ID TIKET</th>
                                 <th class="py-3.5 px-5 font-semibold">PELAPOR &amp; NO WHATSAPP</th>
                                 <th class="py-3.5 px-5 font-semibold">KENDALA</th>
-                                <th class="py-3.5 px-5 font-semibold">KATEGORI</th>
+                                <th class="py-3.5 px-5 font-semibold">LAYANAN</th>
                                 <th class="py-3.5 px-5 font-semibold">STATUS</th>
                                 <th class="py-3.5 px-5 font-semibold">WAKTU MASUK</th>
                                 <th class="py-3.5 px-5 text-right font-semibold">AKSI</th>
@@ -158,7 +158,7 @@
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         <span
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
-                                            {{ $ticket->kategori->nama_layanan ?? 'Umum' }}
+                                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
                                         </span>
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap">
@@ -206,13 +206,13 @@
                                                     <span class="material-symbols-outlined text-[16px] text-primary">forward</span>
                                                     <span>Distribusi</span>
                                                 </button>
-                                                {{-- Ubah Kategori --}}
+                                                {{-- Ubah Layanan --}}
                                                 <button type="button"
-                                                    onclick="openKategoriModal({{ $ticket->id }}, '{{ $ticket->id_kategori_api }}')"
+                                                    onclick="openKategoriModal({{ $ticket->id }}, '{{ $ticket->id_layanan ?? $ticket->id_kategori_api }}')"
                                                     class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-outline-variant/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-medium rounded-lg shadow-xs transition-colors"
-                                                    title="Ubah Kategori">
+                                                    title="Ubah Layanan">
                                                     <span class="material-symbols-outlined text-[16px]">label</span>
-                                                    <span class="hidden sm:inline">Ubah Label</span>
+                                                    <span class="hidden sm:inline">Ubah Layanan</span>
                                                 </button>
                                             @endif
                                         </div>
@@ -318,16 +318,16 @@
                 </button>
             </div>
             <div class="flex flex-col gap-1">
-                <h3 class="text-lg font-bold font-headline-md text-on-surface">Ubah Kategori Layanan</h3>
-                <p class="text-xs font-body-sm text-on-surface-variant">Pilih kategori layanan baru untuk tiket ini.</p>
+                <h3 class="text-lg font-bold font-headline-md text-on-surface">Ubah Layanan</h3>
+                <p class="text-xs font-body-sm text-on-surface-variant">Pilih layanan baru untuk tiket ini.</p>
             </div>
             <form id="kategoriForm" method="POST">
                 @csrf
                 <div class="flex flex-col gap-4">
                     <div class="flex flex-col gap-1.5">
                         <label class="font-label-sm text-xs uppercase font-semibold text-on-surface-variant"
-                            for="id_kategori_api">Kategori Layanan <span class="text-error">*</span></label>
-                        <select name="id_kategori_api" id="id_kategori_api"
+                            for="id_kategori_api">Layanan <span class="text-error">*</span></label>
+                        <select name="id_layanan" id="id_kategori_api"
                             class="w-full bg-surface-container-lowest text-on-surface rounded-lg p-2.5 text-sm font-body-sm border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
                             required>
                             @foreach($categories as $cat)

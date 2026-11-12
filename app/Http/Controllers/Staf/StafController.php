@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Staf;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Ticket;
+use App\Models\Layanan;
 use App\Models\KategoriLayanan;
 use App\Models\BidangStaf;
 use App\Models\User;
@@ -33,7 +34,7 @@ class StafController extends Controller
         $statClaimed = Ticket::where('status', 'progress')->count();
 
         // Query Tiket Masuk (Status Open)
-        $query = Ticket::with(['kategori', 'user']);
+        $query = Ticket::with(['layanan', 'user']);
 
         if ($search) {
             $query->where(function ($q) use ($search) {
@@ -49,7 +50,7 @@ class StafController extends Controller
         }
 
         $tickets = $query->latest()->paginate(10)->withQueryString();
-        $categories = KategoriLayanan::where('status_aktif', true)->get();
+        $categories = Layanan::getLayananAktif();
 
         return view('staf.dashboard', compact(
             'statTotal',
@@ -106,7 +107,7 @@ class StafController extends Controller
             ->count();
 
         // Query Tiket Ditugaskan ke Staf Ini
-        $query = Ticket::with(['kategori', 'user'])
+        $query = Ticket::with(['layanan', 'user'])
             ->where('user_id', Auth::id())
             ->where('status', 'progress');
 
@@ -120,7 +121,7 @@ class StafController extends Controller
         }
 
         $myTickets = $query->orderBy('assigned_at', 'desc')->get();
-        $categories = KategoriLayanan::where('status_aktif', true)->get();
+        $categories = Layanan::getLayananAktif();
         $bidangList = BidangStaf::all();
         $otherStaff = User::where('role', 'staf_bidang')
             ->where('id', '!=', Auth::id())

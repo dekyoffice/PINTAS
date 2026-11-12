@@ -23,8 +23,8 @@ class AdminController extends Controller
         $totalSelesai = Ticket::where('status', 'selesai')->count();
         $totalTickets = Ticket::count();
 
-        // 2. Kategori Layanan untuk Filter Dropdown dengan counter tiket
-        $categories = KategoriLayanan::where('status_aktif', true)
+        // 2. Layanan untuk Filter Dropdown dengan counter tiket
+        $categories = Layanan::where('status_aktif', true)
             ->withCount('tickets')
             ->orderBy('nama_layanan')
             ->get();
@@ -34,7 +34,7 @@ class AdminController extends Controller
         $selectedStatus = $request->query('status', 'all');
         $search = $request->query('search');
 
-        $query = Ticket::with(['user.bidangStaf', 'kategori'])
+        $query = Ticket::with(['user.bidangStaf', 'layanan'])
             ->latest();
 
         if ($selectedCategory && $selectedCategory !== 'all') {

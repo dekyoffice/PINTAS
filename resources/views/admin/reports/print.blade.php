@@ -385,7 +385,7 @@
             s/d
             {{ $endDate ? \Carbon\Carbon::parse($endDate)->format('d/m/Y') : 'Sekarang' }}
             <span style="margin-left: 14px;">
-                <strong>Kategori Layanan:</strong>
+                <strong>Layanan:</strong>
                 {{ $selectedKategori->nama_layanan ?? 'Semua Layanan' }}
             </span>
             <span style="margin-left: 14px;">
@@ -509,7 +509,7 @@
                 <th style="width: 10%;">No Tiket</th>
                 <th style="width: 14%;">Tgl Masuk</th>
                 <th style="width: 18%;">Pemohon</th>
-                <th style="width: 16%;">Kategori Layanan</th>
+                <th style="width: 16%;">Layanan</th>
                 <th>Kendala</th>
                 <th style="width: 15%;">Penanggung Jawab</th>
                 <th style="width: 10%;" class="text-center">Status</th>
@@ -521,7 +521,7 @@
                     <td><strong>#TKT-{{ $t->id }}</strong></td>
                     <td>{{ $t->created_at ? $t->created_at->format('d/m/Y H:i') : '-' }}</td>
                     <td>{{ $t->nama_pemohon ?? '-' }}</td>
-                    <td>{{ $t->kategori->nama_layanan ?? 'Umum' }}</td>
+                    <td>{{ $t->layanan->nama_layanan ?? ($t->kategori->nama_layanan ?? 'Umum') }}</td>
                     <td>{{ \Illuminate\Support\Str::limit($t->keluhan, 60) }}</td>
                     <td>{{ $t->user->name ?? 'Belum Ditugaskan' }}</td>
                     <td class="text-center">

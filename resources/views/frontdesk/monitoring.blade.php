@@ -135,7 +135,7 @@
                                 <th class="py-3.5 px-5 font-semibold">ID TIKET</th>
                                 <th class="py-3.5 px-5 font-semibold">STAF BIDANG PENANGGUNG JAWAB</th>
                                 <th class="py-3.5 px-5 font-semibold">PELAPOR &amp; KENDALA</th>
-                                <th class="py-3.5 px-5 font-semibold">KATEGORI</th>
+                                <th class="py-3.5 px-5 font-semibold">LAYANAN</th>
                                 <th class="py-3.5 px-5 font-semibold">STATUS &amp; DURASI</th>
                                 <th class="py-3.5 px-5 text-right font-semibold">AKSI</th>
                             </tr>
@@ -181,7 +181,7 @@
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         <span
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
-                                            {{ $ticket->kategori->nama_layanan ?? 'Umum' }}
+                                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
                                         </span>
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap">
