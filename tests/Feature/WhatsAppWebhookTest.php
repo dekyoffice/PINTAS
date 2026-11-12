@@ -211,4 +211,45 @@ class WhatsAppWebhookTest extends TestCase
             'action' => 'catalog_sent',
         ]);
     }
+
+    public function test_dynamic_layanan_appears_in_chatbot_catalog_and_resolves_correctly(): void
+    {
+        Http::fake();
+
+        // 1. Admin menambahkan layanan baru ke database
+        $layananBaru = \App\Models\Layanan::create([
+            'nama_layanan' => 'Pengajuan Subdomain Desa',
+            'status_aktif' => true,
+        ]);
+
+        // 2. Chatbot mengirim katalog dinamis yang memuat layanan baru tersebut
+        $response = $this->postJson('/api/webhook/whatsapp', [
+            'sender' => '081299991111',
+            'message' => 'Tolong bantu saya buat subdomain desa',
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertStringContainsString('Pengajuan Subdomain Desa', $response->json('reply'));
+
+        // 3. Pemohon mengirim keluhan dengan memilih nama layanan baru tersebut
+        $validComplaint = "Format keluhan :\n"
+            . "Nama : Kades Sukamaju\n"
+            . "Jabatan : Kepala Desa\n"
+            . "OPD : Pemerintah Desa Sukamaju\n"
+            . "Nomor Katalog : Pengajuan Subdomain Desa\n"
+            . "Detail Pengaduan : Mohon dibantu penerbitan subdomain sukamaju.desa.id.";
+
+        $complaintResponse = $this->postJson('/api/webhook/whatsapp', [
+            'sender' => '081299991111',
+            'message' => $validComplaint,
+        ]);
+
+        $complaintResponse->assertStatus(201);
+        $ticketId = $complaintResponse->json('ticket_id');
+
+        $this->assertDatabaseHas('tickets', [
+            'id' => $ticketId,
+            'id_layanan' => $layananBaru->id,
+        ]);
+    }
 }

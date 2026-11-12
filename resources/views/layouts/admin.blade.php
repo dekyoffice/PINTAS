@@ -82,6 +82,11 @@
                     data-path="admin-bidang-management" href="{{ route('admin.bidang.index') }}"><span
                         class="material-symbols-outlined text-[20px]">domain</span><span
                         class="font-body-md text-body-md">Manajemen Bidang</span></a>
+                <a aria-current="{{ str_starts_with(Route::currentRouteName(), 'admin.layanan.') ? 'page' : 'false' }}"
+                    class="flex items-center gap-stack_sm px-stack_md py-stack_sm rounded transition-colors {{ str_starts_with(Route::currentRouteName(), 'admin.layanan.') ? 'bg-white/10 text-on-primary font-semibold shadow-sm border-l-4 border-white' : 'text-primary-fixed-dim hover:bg-white/5 hover:text-on-primary border-l-4 border-transparent' }}"
+                    data-path="admin-layanan-management" href="{{ route('admin.layanan.index') }}"><span
+                        class="material-symbols-outlined text-[20px]">room_service</span><span
+                        class="font-body-md text-body-md">Manajemen Layanan</span></a>
                 <a aria-current="{{ Route::currentRouteName() === 'admin.reports.index' ? 'page' : 'false' }}"
                     class="flex items-center gap-stack_sm px-stack_md py-stack_sm rounded transition-colors {{ Route::currentRouteName() === 'admin.reports.index' ? 'bg-white/10 text-on-primary font-semibold shadow-sm border-l-4 border-white' : 'text-primary-fixed-dim hover:bg-white/5 hover:text-on-primary border-l-4 border-transparent' }}"
                     data-path="admin-reports-analytics" href="{{ route('admin.reports.index') }}"><span

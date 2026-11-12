@@ -2,64 +2,73 @@
 
 namespace App\Services;
 
-use App\Models\KategoriLayanan;
+use App\Models\Layanan;
 
 class CatalogResolver
 {
     /**
-     * Pemetaan katalog layanan default berdasarkan Format.md
+     * Menghasilkan teks daftar katalog layanan yang aktif untuk pesan WhatsApp
+     *
+     * @return string
      */
-    public const DEFAULT_CATALOG = [
-        1 => 'Reset password email kalbarprov',
-        2 => 'Gangguan akses internet',
-        3 => 'Kendala absensi',
-        4 => 'Kendala aplikasi e-aktivity',
-    ];
+    public static function getFormattedCatalogText(): string
+    {
+        $activeServices = Layanan::getLayananAktif();
+
+        if ($activeServices->isEmpty()) {
+            return "1. Layanan Umum";
+        }
+
+        $lines = [];
+        foreach ($activeServices->values() as $index => $layanan) {
+            $num = $index + 1;
+            $lines[] = "{$num}. {$layanan->nama_layanan}";
+        }
+
+        return implode("\n", $lines);
+    }
 
     /**
-     * Mengambil model KategoriLayanan berdasarkan input nomor katalog / nama layanan
+     * Mengambil model Layanan berdasarkan input nomor katalog urutan / nama layanan
      *
      * @param string|int $input
-     * @return KategoriLayanan
+     * @return Layanan
      */
-    public static function resolveCategory(string|int $input): KategoriLayanan
+    public static function resolveCategory(string|int $input): Layanan
     {
         $inputStr = trim((string)$input);
+        $activeServices = Layanan::getLayananAktif()->values();
 
-        // 1. Cek nomor indeks katalog default (1 s.d. 4)
-        if (is_numeric($inputStr) && isset(self::DEFAULT_CATALOG[(int)$inputStr])) {
-            $targetName = self::DEFAULT_CATALOG[(int)$inputStr];
-            return KategoriLayanan::firstOrCreate(
-                ['nama_layanan' => $targetName],
-                ['status_aktif' => true]
-            );
-        }
-
-        // 2. Cek jika input berupa ID langsung di database
+        // 1. Cek nomor urut indeks katalog pada pesan WhatsApp (1 s.d. N)
         if (is_numeric($inputStr)) {
-            $cat = KategoriLayanan::find((int)$inputStr);
-            if ($cat) {
-                return $cat;
+            $index = (int)$inputStr;
+            if ($index >= 1 && $index <= $activeServices->count()) {
+                return $activeServices->get($index - 1);
+            }
+
+            // Jika nomor berupa ID database langsung
+            $byId = Layanan::find($index);
+            if ($byId) {
+                return $byId;
             }
         }
 
-        // 3. Cek pencarian berdasarkan kemiripan nama
-        foreach (self::DEFAULT_CATALOG as $id => $name) {
-            if (stripos($inputStr, $name) !== false || stripos($name, $inputStr) !== false) {
-                return KategoriLayanan::firstOrCreate(
-                    ['nama_layanan' => $name],
-                    ['status_aktif' => true]
-                );
+        // 2. Cek pencarian berdasarkan kemiripan nama dari layanan aktif
+        foreach ($activeServices as $layanan) {
+            if (stripos($inputStr, $layanan->nama_layanan) !== false || stripos($layanan->nama_layanan, $inputStr) !== false) {
+                return $layanan;
             }
         }
 
-        $existing = KategoriLayanan::where('nama_layanan', 'like', "%{$inputStr}%")->first();
+        // 3. Cek pencarian teks di database umum
+        $existing = Layanan::where('nama_layanan', 'like', "%{$inputStr}%")->first();
         if ($existing) {
             return $existing;
         }
 
-        // 4. Fallback ke kategori pertama yang aktif atau buat baru
-        return KategoriLayanan::where('status_aktif', true)->first()
-            ?? KategoriLayanan::firstOrCreate(['nama_layanan' => 'Layanan Umum'], ['status_aktif' => true]);
+        // 4. Fallback ke layanan aktif pertama atau buat otomatis
+        return $activeServices->first()
+            ?? Layanan::where('status_aktif', true)->first()
+            ?? Layanan::firstOrCreate(['nama_layanan' => 'Layanan Umum'], ['status_aktif' => true]);
     }
 }

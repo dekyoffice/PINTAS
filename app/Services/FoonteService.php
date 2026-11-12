@@ -96,14 +96,12 @@ class FoonteService
     public function sendCatalogAndFormat(string $target, ?string $name = null, ?string $inboxid = null): string
     {
         $salam = $name ? "Halo {$name}," : "Halo,";
+        $catalogList = CatalogResolver::getFormattedCatalogText();
 
         $message = "{$salam} Terima kasih telah menghubungi Layanan Helpdesk Diskominfo Provinsi Kalimantan Barat.\n\n"
             . "Format laporan pengaduan yang Anda kirimkan belum sesuai aturan. Silakan sampaikan keluhan Anda dengan mengisi format resmi berikut:\n\n"
             . "*Katalog layanan :*\n"
-            . "1. Reset password email kalbarprov\n"
-            . "2. Gangguan akses internet\n"
-            . "3. Kendala absensi\n"
-            . "4. Kendala aplikasi e-aktivity\n\n"
+            . "{$catalogList}\n\n"
             . "*Format keluhan :*\n"
             . "Nama :\n"
             . "Jabatan :\n"
@@ -128,13 +126,13 @@ class FoonteService
      */
     public function sendTicketCreatedNotification(string $target, Ticket $ticket, ?string $inboxid = null): string
     {
-        $kategoriNama = $ticket->kategori->nama_layanan ?? 'Umum';
+        $layananNama = $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum');
 
         $message = "Terima kasih, laporan pengaduan Anda telah kami terima dan tiket resmi telah berhasil dibuat.\n\n"
             . "*Detail Tiket Anda:*\n"
             . "• *Nomor Tiket:* #{$ticket->id}\n"
             . "• *Nama Pemohon:* {$ticket->nama_pemohon}\n"
-            . "• *Kategori Layanan:* {$kategoriNama}\n"
+            . "• *Kategori Layanan:* {$layananNama}\n"
             . "• *Status Tiket:* Menunggu Penugasan (Open)\n\n"
             . "Petugas Helpdesk kami akan segera menindaklanjuti keluhan Anda. Anda dapat langsung membalas pesan ini kapan saja untuk berkomunikasi dengan petugas.";
 

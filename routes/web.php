@@ -26,6 +26,12 @@ Route::middleware(['auth'])->group(function () {
         Route::post('/bidang', [AdminController::class, 'storeBidang'])->name('bidang.store');
         Route::put('/bidang/{bidang}', [AdminController::class, 'updateBidang'])->name('bidang.update');
         Route::delete('/bidang/{bidang}', [AdminController::class, 'destroyBidang'])->name('bidang.destroy');
+        // Manajemen Layanan
+        Route::get('/layanan', [AdminController::class, 'indexLayanan'])->name('layanan.index');
+        Route::post('/layanan', [AdminController::class, 'storeLayanan'])->name('layanan.store');
+        Route::put('/layanan/{layanan}', [AdminController::class, 'updateLayanan'])->name('layanan.update');
+        Route::patch('/layanan/{layanan}/toggle-status', [AdminController::class, 'toggleStatusLayanan'])->name('layanan.toggle-status');
+        Route::delete('/layanan/{layanan}', [AdminController::class, 'destroyLayanan'])->name('layanan.destroy');
         Route::get('/reports', [\App\Http\Controllers\Admin\ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [\App\Http\Controllers\Admin\ReportController::class, 'export'])->name('reports.export');
         Route::get('/reports/print', [\App\Http\Controllers\Admin\ReportController::class, 'printReport'])->name('reports.print');
