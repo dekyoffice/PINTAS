@@ -6,7 +6,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 use App\Models\User;
 use App\Models\Ticket;
-use App\Models\KategoriLayanan;
+use App\Models\Layanan;
 use App\Models\BidangStaf;
 
 class FrontdeskTest extends TestCase
@@ -15,7 +15,7 @@ class FrontdeskTest extends TestCase
 
     protected User $frontDeskUser;
     protected User $stafUser;
-    protected KategoriLayanan $kategori;
+    protected Layanan $kategori;
 
     protected function setUp(): void
     {
@@ -36,7 +36,7 @@ class FrontdeskTest extends TestCase
             'email' => 'staf@pintas.com',
         ]);
 
-        $this->kategori = KategoriLayanan::create([
+        $this->kategori = Layanan::create([
             'nama_layanan' => 'Jaringan & Internet',
             'status_aktif' => true,
         ]);
@@ -69,7 +69,7 @@ class FrontdeskTest extends TestCase
             'nama_pemohon' => 'Budi Sudarsono',
             'nomor_wa' => '08123456789',
             'keluhan' => 'Koneksi internet putus',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'open',
         ]);
 
@@ -90,7 +90,7 @@ class FrontdeskTest extends TestCase
             'nama_pemohon' => 'Siti Aminah',
             'nomor_wa' => '08129876543',
             'keluhan' => 'Server email error',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'open',
         ]);
 
@@ -114,7 +114,7 @@ class FrontdeskTest extends TestCase
 
     public function test_frontdesk_can_change_ticket_category(): void
     {
-        $newKategori = KategoriLayanan::create([
+        $newKategori = Layanan::create([
             'nama_layanan' => 'Hardware & Komputer',
             'status_aktif' => true,
         ]);
@@ -123,13 +123,13 @@ class FrontdeskTest extends TestCase
             'nama_pemohon' => 'Ahmad Dani',
             'nomor_wa' => '08121111222',
             'keluhan' => 'Monitor blank',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'open',
         ]);
 
         $response = $this->actingAs($this->frontDeskUser)
             ->post(route('frontdesk.tickets.ubah-kategori', $ticket), [
-                'id_kategori_api' => $newKategori->id,
+                'id_layanan' => $newKategori->id,
             ]);
 
         $response->assertRedirect();
@@ -145,7 +145,7 @@ class FrontdeskTest extends TestCase
             'nama_pemohon' => 'Doni Monardo',
             'nomor_wa' => '08123333444',
             'keluhan' => 'Reset password email',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'user_id' => $this->frontDeskUser->id,
             'status' => 'progress',
             'assigned_at' => now(),
@@ -167,7 +167,7 @@ class FrontdeskTest extends TestCase
             'nama_pemohon' => 'Rina Gunawan',
             'nomor_wa' => '08125555666',
             'keluhan' => 'Kabel LAN lepas di ruang rapat',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'user_id' => $this->stafUser->id,
             'status' => 'progress',
             'assigned_at' => now()->subHours(3),

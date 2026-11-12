@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BidangStaf;
-use App\Models\KategoriLayanan;
+use App\Models\Layanan;
 use App\Models\Ticket;
 use App\Models\User;
 use Carbon\Carbon;
@@ -15,7 +15,7 @@ class AutoReleaseTicketsTest extends TestCase
     use RefreshDatabase;
 
     protected User $stafUser;
-    protected KategoriLayanan $kategori;
+    protected Layanan $kategori;
 
     protected function setUp(): void
     {
@@ -32,7 +32,7 @@ class AutoReleaseTicketsTest extends TestCase
             'email' => 'budi@pintas.com',
         ]);
 
-        $this->kategori = KategoriLayanan::create([
+        $this->kategori = Layanan::create([
             'nama_layanan' => 'Perangkat Lunak',
             'status_aktif' => true,
         ]);
@@ -55,7 +55,7 @@ class AutoReleaseTicketsTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Aplikasi absensi error',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'progress',
             'assigned_at' => Carbon::parse('2026-10-19 08:30:00'),
         ]);
@@ -90,7 +90,7 @@ class AutoReleaseTicketsTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Aplikasi absensi error',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'progress',
             'assigned_at' => Carbon::parse('2026-10-19 15:00:00'),
         ]);
@@ -115,7 +115,7 @@ class AutoReleaseTicketsTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Aplikasi absensi error',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'progress',
             'assigned_at' => Carbon::parse('2026-10-19 15:00:00'),
         ]);
@@ -142,7 +142,7 @@ class AutoReleaseTicketsTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Tiket Selesai',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'selesai',
             'assigned_at' => Carbon::parse('2026-10-19 08:00:00'),
         ]);
@@ -152,7 +152,7 @@ class AutoReleaseTicketsTest extends TestCase
             'nomor_wa' => '081234567891',
             'nama_pemohon' => 'Siti Aminah',
             'keluhan' => 'Tiket Open',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'open',
             'assigned_at' => null,
         ]);

@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BidangStaf;
-use App\Models\KategoriLayanan;
+use App\Models\Layanan;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,7 +15,7 @@ class AdminReportTest extends TestCase
 
     protected User $adminUser;
     protected User $stafUser;
-    protected KategoriLayanan $kategori;
+    protected Layanan $kategori;
 
     protected function setUp(): void
     {
@@ -37,7 +37,7 @@ class AdminReportTest extends TestCase
             'email' => 'budi@pintas.com',
         ]);
 
-        $this->kategori = KategoriLayanan::create([
+        $this->kategori = Layanan::create([
             'nama_layanan' => 'Perangkat Lunak',
             'status_aktif' => true,
         ]);
@@ -50,7 +50,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Aplikasi absensi error',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'selesai',
             'assigned_at' => now()->subHours(2),
         ]);
@@ -70,7 +70,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Aplikasi error',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'selesai',
             'created_at' => '2026-10-01 10:00:00',
         ]);
@@ -92,7 +92,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Gangguan Server',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'selesai',
         ]);
 
@@ -139,7 +139,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Router restart berkala',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'selesai',
             'created_at' => now(),
         ]);
@@ -170,7 +170,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Router restart berkala',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'selesai',
             'created_at' => now(),
         ]);
@@ -196,7 +196,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Bambang Pamungkas',
             'keluhan' => 'Permasalahan printer dan switch',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'open',
             'created_at' => now(),
         ]);
@@ -214,7 +214,7 @@ class AdminReportTest extends TestCase
 
     public function test_admin_reports_ticket_list_filtered_by_date_and_category(): void
     {
-        $kategoriJaringan = KategoriLayanan::create([
+        $kategoriJaringan = Layanan::create([
             'nama_layanan' => 'Jaringan Internet',
             'status_aktif' => true,
         ]);
@@ -225,7 +225,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567891',
             'nama_pemohon' => 'Ahmad Dahlan',
             'keluhan' => 'Koneksi FO terputus',
-            'id_kategori_api' => $kategoriJaringan->id,
+            'id_layanan' => $kategoriJaringan->id,
             'status' => 'progress',
         ]);
 
@@ -235,7 +235,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567892',
             'nama_pemohon' => 'Siti Nurhaliza',
             'keluhan' => 'Bug modul pelaporan',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'selesai',
         ]);
 

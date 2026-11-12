@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BidangStaf;
-use App\Models\KategoriLayanan;
+use App\Models\Layanan;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\WaLog;
@@ -19,7 +19,7 @@ class TicketChatTest extends TestCase
 
     protected User $frontDeskUser;
     protected User $stafUser;
-    protected KategoriLayanan $kategori;
+    protected Layanan $kategori;
     protected Ticket $ticket;
 
     protected function setUp(): void
@@ -42,7 +42,7 @@ class TicketChatTest extends TestCase
             'email' => 'budi@pintas.com',
         ]);
 
-        $this->kategori = KategoriLayanan::create([
+        $this->kategori = Layanan::create([
             'nama_layanan' => 'Perangkat Lunak',
             'status_aktif' => true,
         ]);
@@ -52,7 +52,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Pratama',
             'keluhan' => 'Koneksi aplikasi error tidak bisa login',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'progress',
             'assigned_at' => now(),
         ]);
@@ -103,7 +103,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Pratama',
             'keluhan' => 'Koneksi aplikasi error tidak bisa login',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'progress',
             'assigned_at' => now(),
         ]);
@@ -129,7 +129,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '089988776655',
             'nama_pemohon' => 'Budi Santoso (Dinas)',
             'keluhan' => 'Jaringan internet lantai 2 padam',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'open',
         ]);
 
@@ -156,7 +156,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '089988776655',
             'nama_pemohon' => 'Pelapor Umum',
             'keluhan' => 'Masalah teknis',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'open',
         ]);
 
@@ -174,7 +174,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '081299998888',
             'nama_pemohon' => 'Siti Aminah',
             'keluhan' => 'Konsultasi selesai',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'selesai',
         ]);
 
@@ -194,7 +194,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '081299998888',
             'nama_pemohon' => 'Siti Aminah',
             'keluhan' => 'Tiket sedang diproses',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'progress',
             'assigned_at' => now(),
         ]);
@@ -224,7 +224,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '081299997777',
             'nama_pemohon' => 'Rian Hidayat',
             'keluhan' => 'Perbaikan laptop sudah selesai',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'selesai',
         ]);
 
@@ -275,7 +275,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Pratama',
             'keluhan' => 'Koneksi aplikasi error tidak bisa login',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'progress',
             'assigned_at' => now(),
         ]);
@@ -356,7 +356,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '081211112222',
             'nama_pemohon' => 'Tiket Lain',
             'keluhan' => 'Kendala lain',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'progress',
         ]);
 
@@ -440,7 +440,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '089988776655',
             'nama_pemohon' => 'Warga Umum',
             'keluhan' => 'Layanan wifi lambat',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'open',
         ]);
 
@@ -472,7 +472,7 @@ class TicketChatTest extends TestCase
             'nomor_wa' => '089988776655',
             'nama_pemohon' => 'Warga Selesai',
             'keluhan' => 'Layanan wifi selesai',
-            'id_kategori_api' => $this->kategori->id,
+            'id_layanan' => $this->kategori->id,
             'status' => 'selesai',
         ]);
 

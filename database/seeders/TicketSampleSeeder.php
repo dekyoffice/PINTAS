@@ -23,7 +23,7 @@ class TicketSampleSeeder extends Seeder
             'nomor_wa' => '081234567891',
             'nama_pemohon' => 'Budi Santoso (Dinas Pendidikan)',
             'keluhan' => 'Koneksi internet di ruang server Gedung B terputus sejak pukul 09:00 WIB, mohon bantuan teknisi jaringan untuk pengecekan kabel LAN dan switch.',
-            'id_kategori_api' => 1, // Perbaikan Jaringan
+            'id_layanan' => 1, // Perbaikan Jaringan
             'status' => 'open',
             'assigned_at' => null,
             'created_at' => $now->copy()->subMinutes(25),
@@ -52,7 +52,7 @@ class TicketSampleSeeder extends Seeder
             'nomor_wa' => '081298765432',
             'nama_pemohon' => 'Siti Rahmawati (Bappeda)',
             'keluhan' => 'Permohonan aktivasi akun email dinas (@diskominfo.go.id) dan hak akses sistem perencanaan e-Planning untuk staf baru bidang litbang.',
-            'id_kategori_api' => 2, // Pembuatan Akun
+            'id_layanan' => 2, // Pembuatan Akun
             'status' => 'open',
             'assigned_at' => null,
             'created_at' => $now->copy()->subMinutes(15),
@@ -81,7 +81,7 @@ class TicketSampleSeeder extends Seeder
             'nomor_wa' => '085712345678',
             'nama_pemohon' => 'Hendra Wijaya (Kecamatan Sukamaju)',
             'keluhan' => 'Akses WiFi layanan publik di kantor kecamatan Sukamaju lambat dan sering RTO (Request Time Out) saat pelayanan rekam KTP elektronik.',
-            'id_kategori_api' => 1, // Perbaikan Jaringan
+            'id_layanan' => 1, // Perbaikan Jaringan
             'status' => 'open',
             'assigned_at' => null,
             'created_at' => $now->copy()->subMinutes(5),

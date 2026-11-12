@@ -20,8 +20,8 @@ class DatabaseSeeder extends Seeder
             ['nama_bidang' => 'Bidang Aplikasi'],
         ]);
 
-        // Insert Kategori Layanan
-        DB::table('kategori_layanan')->insert([
+        // Insert Master Layanan
+        DB::table('layanan')->insert([
             ['nama_layanan' => 'Perbaikan Jaringan', 'status_aktif' => true],
             ['nama_layanan' => 'Pembuatan Akun', 'status_aktif' => true],
         ]);

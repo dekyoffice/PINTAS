@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BidangStaf;
-use App\Models\KategoriLayanan;
+use App\Models\Layanan;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,8 +15,8 @@ class StafDisposisiTest extends TestCase
 
     protected User $stafPengirim;
     protected User $stafPenerima;
-    protected KategoriLayanan $kategoriLama;
-    protected KategoriLayanan $kategoriBaru;
+    protected Layanan $kategoriLama;
+    protected Layanan $kategoriBaru;
     protected Ticket $ticket;
 
     protected function setUp(): void
@@ -40,12 +40,12 @@ class StafDisposisiTest extends TestCase
             'email' => 'dedi@pintas.com',
         ]);
 
-        $this->kategoriLama = KategoriLayanan::create([
+        $this->kategoriLama = Layanan::create([
             'nama_layanan' => 'Jaringan & Server',
             'status_aktif' => true,
         ]);
 
-        $this->kategoriBaru = KategoriLayanan::create([
+        $this->kategoriBaru = Layanan::create([
             'nama_layanan' => 'Perangkat Lunak',
             'status_aktif' => true,
         ]);
@@ -55,7 +55,7 @@ class StafDisposisiTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Budi Santoso',
             'keluhan' => 'Aplikasi SIPD error koneksi basis data',
-            'id_kategori_api' => $this->kategoriLama->id,
+            'id_layanan' => $this->kategoriLama->id,
             'status' => 'progress',
             'assigned_at' => now(),
         ]);
@@ -65,7 +65,7 @@ class StafDisposisiTest extends TestCase
     {
         $response = $this->actingAs($this->stafPengirim)
             ->post(route('staf.tickets.disposisi', $this->ticket), [
-                'id_kategori_api' => $this->kategoriBaru->id,
+                'id_layanan' => $this->kategoriBaru->id,
                 'target_user_id' => $this->stafPenerima->id,
             ]);
 
@@ -98,7 +98,7 @@ class StafDisposisiTest extends TestCase
     {
         $response = $this->actingAs($this->stafPengirim)
             ->post(route('staf.tickets.disposisi', $this->ticket), [
-                'id_kategori_api' => $this->kategoriBaru->id,
+                'id_layanan' => $this->kategoriBaru->id,
                 'target_user_id' => '',
             ]);
 

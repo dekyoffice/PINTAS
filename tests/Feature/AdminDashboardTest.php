@@ -3,7 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\BidangStaf;
-use App\Models\KategoriLayanan;
+use App\Models\Layanan;
 use App\Models\Ticket;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -15,8 +15,8 @@ class AdminDashboardTest extends TestCase
 
     protected User $adminUser;
     protected User $stafUser;
-    protected KategoriLayanan $kategoriJaringan;
-    protected KategoriLayanan $kategoriAplikasi;
+    protected Layanan $kategoriJaringan;
+    protected Layanan $kategoriAplikasi;
 
     protected function setUp(): void
     {
@@ -39,12 +39,12 @@ class AdminDashboardTest extends TestCase
             'email' => 'bambang@pintas.com',
         ]);
 
-        $this->kategoriJaringan = KategoriLayanan::create([
+        $this->kategoriJaringan = Layanan::create([
             'nama_layanan' => 'Jaringan & Server',
             'status_aktif' => true,
         ]);
 
-        $this->kategoriAplikasi = KategoriLayanan::create([
+        $this->kategoriAplikasi = Layanan::create([
             'nama_layanan' => 'Perangkat Lunak',
             'status_aktif' => true,
         ]);
@@ -58,7 +58,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081234567891',
             'nama_pemohon' => 'Budi Santoso (Dinas Pendidikan)',
             'keluhan' => 'Koneksi internet di ruang server Gedung B terputus',
-            'id_kategori_api' => $this->kategoriJaringan->id,
+            'id_layanan' => $this->kategoriJaringan->id,
             'status' => 'open',
         ]);
 
@@ -67,7 +67,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081298765432',
             'nama_pemohon' => 'Siti Rahmawati (Bappeda)',
             'keluhan' => 'Permohonan aktivasi akun email dinas dan e-Planning',
-            'id_kategori_api' => $this->kategoriAplikasi->id,
+            'id_layanan' => $this->kategoriAplikasi->id,
             'status' => 'progress',
             'assigned_at' => now(),
         ]);
@@ -77,7 +77,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081311223344',
             'nama_pemohon' => 'Hendra Wijaya (Kecamatan Sukamaju)',
             'keluhan' => 'Reset kata sandi aplikasi SIPD',
-            'id_kategori_api' => $this->kategoriAplikasi->id,
+            'id_layanan' => $this->kategoriAplikasi->id,
             'status' => 'selesai',
             'assigned_at' => now()->subHours(3),
         ]);
@@ -121,7 +121,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081234567891',
             'nama_pemohon' => 'Budi Santoso',
             'keluhan' => 'Kendala Jaringan Open',
-            'id_kategori_api' => $this->kategoriJaringan->id,
+            'id_layanan' => $this->kategoriJaringan->id,
             'status' => 'open',
         ]);
 
@@ -130,7 +130,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081298765432',
             'nama_pemohon' => 'Siti Rahmawati',
             'keluhan' => 'Kendala Aplikasi Progress',
-            'id_kategori_api' => $this->kategoriAplikasi->id,
+            'id_layanan' => $this->kategoriAplikasi->id,
             'status' => 'progress',
         ]);
 
@@ -158,7 +158,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081234567891',
             'nama_pemohon' => 'Budi Santoso',
             'keluhan' => 'Kerusakan Switch Ruang Data',
-            'id_kategori_api' => $this->kategoriJaringan->id,
+            'id_layanan' => $this->kategoriJaringan->id,
             'status' => 'open',
         ]);
 
@@ -167,7 +167,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081298765432',
             'nama_pemohon' => 'Siti Rahmawati',
             'keluhan' => 'Aplikasi SIPD Error',
-            'id_kategori_api' => $this->kategoriAplikasi->id,
+            'id_layanan' => $this->kategoriAplikasi->id,
             'status' => 'open',
         ]);
 

@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\KategoriLayanan;
+use App\Models\Layanan;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Models\WaLog;
@@ -19,19 +19,19 @@ class WhatsAppWebhookTest extends TestCase
         parent::setUp();
 
         // Seed kategori layanan standar Format.md
-        KategoriLayanan::create([
+        Layanan::create([
             'nama_layanan' => 'Reset password email kalbarprov',
             'status_aktif' => true,
         ]);
-        KategoriLayanan::create([
+        Layanan::create([
             'nama_layanan' => 'Gangguan akses internet',
             'status_aktif' => true,
         ]);
-        KategoriLayanan::create([
+        Layanan::create([
             'nama_layanan' => 'Kendala absensi',
             'status_aktif' => true,
         ]);
-        KategoriLayanan::create([
+        Layanan::create([
             'nama_layanan' => 'Kendala aplikasi e-aktivity',
             'status_aktif' => true,
         ]);
@@ -134,7 +134,7 @@ class WhatsAppWebhookTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Ahmad Fauzi (Dinas Kesehatan)',
             'keluhan' => 'Jaringan internet error',
-            'id_kategori_api' => 2,
+            'id_layanan' => 2,
             'status' => 'progress',
             'assigned_at' => now(),
         ]);
@@ -176,7 +176,7 @@ class WhatsAppWebhookTest extends TestCase
             'nomor_wa' => '081299998888',
             'nama_pemohon' => 'Siti Aminah',
             'keluhan' => 'Lupa password akun',
-            'id_kategori_api' => 1,
+            'id_layanan' => 1,
             'status' => 'progress',
             'assigned_at' => now(),
         ]);
