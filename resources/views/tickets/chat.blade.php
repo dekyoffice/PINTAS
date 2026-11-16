@@ -226,7 +226,7 @@
                         <span
                             class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-50 text-navy-900 border border-blue-200">
                             <i class="fa-solid fa-network-wired text-navy-800 text-xs"></i>
-                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
+                            {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                         </span>
                         @if($ticket->user)
                             <span

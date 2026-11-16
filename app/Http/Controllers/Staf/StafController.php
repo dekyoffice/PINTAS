@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Ticket;
 use App\Models\Layanan;
-use App\Models\KategoriLayanan;
 use App\Models\BidangStaf;
 use App\Models\User;
 use App\Models\RiwayatTiket;
@@ -26,7 +25,7 @@ class StafController extends Controller
     public function dashboard(Request $request)
     {
         $search = $request->input('q');
-        $kategoriId = $request->input('kategori');
+        $layananId = $request->input('layanan');
 
         // Statistik KPI Sesuai Desain Stitch
         $statTotal = Ticket::count();
@@ -45,21 +44,21 @@ class StafController extends Controller
             });
         }
 
-        if ($kategoriId) {
-            $query->where('id_layanan', $kategoriId);
+        if ($layananId) {
+            $query->where('id_layanan', $layananId);
         }
 
         $tickets = $query->latest()->paginate(10)->withQueryString();
-        $categories = Layanan::getLayananAktif();
+        $layanan = Layanan::getLayananAktif();
 
         return view('staf.dashboard', compact(
             'statTotal',
             'statOpen',
             'statClaimed',
             'tickets',
-            'categories',
+            'layanan',
             'search',
-            'kategoriId'
+            'layananId'
         ));
     }
 
@@ -121,7 +120,7 @@ class StafController extends Controller
         }
 
         $myTickets = $query->orderBy('assigned_at', 'desc')->get();
-        $categories = Layanan::getLayananAktif();
+        $layanan = Layanan::getLayananAktif();
         $bidangList = BidangStaf::all();
         $otherStaff = User::where('role', 'staf_bidang')
             ->where('id', '!=', Auth::id())
@@ -132,7 +131,7 @@ class StafController extends Controller
             'statActive',
             'statCompletedToday',
             'myTickets',
-            'categories',
+            'layanan',
             'bidangList',
             'otherStaff',
             'search'
@@ -149,19 +148,18 @@ class StafController extends Controller
         }
 
         $request->validate([
-            'id_kategori_api' => 'nullable|exists:layanan,id',
-            'id_layanan' => 'nullable|exists:layanan,id',
+            'id_layanan' => 'required|exists:layanan,id',
             'target_user_id' => 'required|exists:users,id',
+        ], [
+            'id_layanan.required' => 'Layanan wajib dipilih.',
+            'id_layanan.exists' => 'Layanan yang dipilih tidak valid.',
+            'target_user_id.required' => 'Staf bidang tujuan wajib dipilih.',
+            'target_user_id.exists' => 'Staf bidang tujuan tidak valid.',
         ]);
 
-        $layananId = $request->id_layanan ?? $request->id_kategori_api;
-        if (! $layananId) {
-            return back()->withErrors(['id_kategori_api' => 'Layanan wajib dipilih.']);
-        }
-
-        DB::transaction(function () use ($layananId, $request, $ticket) {
+        DB::transaction(function () use ($request, $ticket) {
             $ticket->update([
-                'id_layanan' => $layananId,
+                'id_layanan' => $request->id_layanan,
                 'user_id' => $request->target_user_id,
                 'status' => 'progress',
                 'assigned_at' => now(),
@@ -214,7 +212,7 @@ class StafController extends Controller
     public function chat(Ticket $ticket)
     {
         $ticket->load([
-            'kategori',
+            'layanan',
             'user.bidangStaf',
             'riwayat' => fn($q) => $q->with('user')->latest(),
             'lampiran',

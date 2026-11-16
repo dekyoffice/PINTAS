@@ -146,7 +146,7 @@
                                     <td class="py-4 px-5 align-top whitespace-nowrap">
                                         <span
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
-                                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
+                                            {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
                                     </td>
                                     <td class="py-4 px-5 align-top whitespace-nowrap">
@@ -162,7 +162,7 @@
                                             <!-- Tombol Disposisi & Ubah Label -->
                                             <button type="button" @click="openDisposisi({{ json_encode($ticket) }})"
                                                 class="px-3 py-1.5 rounded-lg border border-outline-variant/80 bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-xs"
-                                                title="Disposisi ke teknisi lain atau ubah kategori">
+                                                title="Disposisi ke teknisi lain atau ubah layanan">
                                                 <span
                                                     class="material-symbols-outlined text-[16px] text-on-surface-variant">swap_horiz</span>
                                                 <span>Disposisi</span>
@@ -252,10 +252,10 @@
                             </label>
                             <select name="id_layanan" required
                                 class="w-full py-2.5 px-3 text-xs bg-surface-container-lowest border border-outline-variant/60 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-on-surface">
-                                @foreach($categories as $cat)
-                                    <option value="{{ $cat->id }}"
-                                        :selected="selectedTicket && (selectedTicket.id_layanan == {{ $cat->id }} || selectedTicket.id_kategori_api == {{ $cat->id }})">
-                                        {{ $cat->nama_layanan }}
+                                @foreach($layanan as $l)
+                                    <option value="{{ $l->id }}"
+                                        :selected="selectedTicket && selectedTicket.id_layanan == {{ $l->id }}">
+                                        {{ $l->nama_layanan }}
                                     </option>
                                 @endforeach
                             </select>
