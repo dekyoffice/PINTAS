@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Ticket;
 use App\Models\Layanan;
-use App\Models\KategoriLayanan;
 use App\Models\User;
 use App\Models\RiwayatTiket;
 use App\Models\NotifikasiInternal;
@@ -21,12 +20,12 @@ class FrontdeskController extends Controller
 {
     /**
      * Semua Tiket Masuk — Dashboard Utama Front Desk
-     * Menampilkan seluruh tiket masuk dengan KPI, filter, dan aksi distribusi/ambil/ubah kategori.
+     * Menampilkan seluruh tiket masuk dengan KPI, filter, dan aksi distribusi/ambil/ubah layanan.
      */
     public function index(Request $request)
     {
         $search = $request->input('q');
-        $kategoriId = $request->input('kategori');
+        $layananId = $request->input('layanan');
 
         $statTotal = Ticket::count();
         $statOpen = Ticket::where('status', 'open')->count();
@@ -43,12 +42,12 @@ class FrontdeskController extends Controller
             });
         }
 
-        if ($kategoriId) {
-            $query->where('id_layanan', $kategoriId);
+        if ($layananId) {
+            $query->where('id_layanan', $layananId);
         }
 
         $tickets = $query->latest()->paginate(10)->withQueryString();
-        $categories = Layanan::getLayananAktif();
+        $layanan = Layanan::getLayananAktif();
 
         // Staf bidang untuk modal distribusi
         $stafBidang = User::where('role', 'staf_bidang')->with('bidangStaf')->get();
@@ -58,10 +57,10 @@ class FrontdeskController extends Controller
             'statOpen',
             'statClaimedFrontDesk',
             'tickets',
-            'categories',
+            'layanan',
             'stafBidang',
             'search',
-            'kategoriId'
+            'layananId'
         ));
     }
 
@@ -126,23 +125,20 @@ class FrontdeskController extends Controller
     }
 
     /**
-     * Ubah kategori tiket
+     * Ubah layanan tiket
      */
-    public function ubahKategori(Request $request, Ticket $ticket): \Illuminate\Http\RedirectResponse
+    public function ubahLayanan(Request $request, Ticket $ticket): \Illuminate\Http\RedirectResponse
     {
         $request->validate([
-            'id_kategori_api' => 'nullable|exists:layanan,id',
-            'id_layanan' => 'nullable|exists:layanan,id',
+            'id_layanan' => 'required|exists:layanan,id',
+        ], [
+            'id_layanan.required' => 'Layanan wajib dipilih.',
+            'id_layanan.exists' => 'Layanan yang dipilih tidak valid.',
         ]);
 
-        $layananId = $request->id_layanan ?? $request->id_kategori_api;
-        if (! $layananId) {
-            return back()->withErrors(['id_kategori_api' => 'Layanan wajib dipilih.']);
-        }
-
-        DB::transaction(function () use ($layananId, $ticket) {
+        DB::transaction(function () use ($request, $ticket) {
             $ticket->update([
-                'id_layanan' => $layananId,
+                'id_layanan' => $request->id_layanan,
             ]);
 
             RiwayatTiket::create([
@@ -152,7 +148,7 @@ class FrontdeskController extends Controller
             ]);
         });
 
-        return back()->with('success', "Kategori tiket #{$ticket->id} berhasil diperbarui.");
+        return back()->with('success', "Layanan tiket #{$ticket->id} berhasil diperbarui.");
     }
 
     /**
@@ -161,7 +157,7 @@ class FrontdeskController extends Controller
     public function ruangKerja(Request $request)
     {
         $search = $request->input('q');
-        $kategoriId = $request->input('kategori');
+        $layananId = $request->input('layanan');
 
         $statActive = Ticket::where('user_id', Auth::id())
             ->where('status', 'progress')
@@ -185,20 +181,20 @@ class FrontdeskController extends Controller
             });
         }
 
-        if ($kategoriId) {
-            $query->where('id_layanan', $kategoriId);
+        if ($layananId) {
+            $query->where('id_layanan', $layananId);
         }
 
         $myTickets = $query->orderBy('assigned_at', 'desc')->paginate(10)->withQueryString();
-        $categories = Layanan::getLayananAktif();
+        $layanan = Layanan::getLayananAktif();
 
         return view('frontdesk.ruang-kerja', compact(
             'statActive',
             'statCompletedToday',
             'myTickets',
-            'categories',
+            'layanan',
             'search',
-            'kategoriId'
+            'layananId'
         ));
     }
 
@@ -330,7 +326,7 @@ class FrontdeskController extends Controller
     public function chat(Ticket $ticket)
     {
         $ticket->load([
-            'kategori',
+            'layanan',
             'user.bidangStaf',
             'riwayat' => fn($q) => $q->with('user')->latest(),
             'lampiran',

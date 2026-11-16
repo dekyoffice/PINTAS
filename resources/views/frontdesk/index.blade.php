@@ -95,7 +95,7 @@
                                 class="w-full pl-9 pr-8 py-2 bg-surface-container-lowest rounded-lg border border-outline-variant/50 font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
                                 name="q" value="{{ $search }}" placeholder="Cari ID tiket, pelapor, kendala..." type="text">
                             @if($search)
-                                <a href="{{ route('frontdesk.index', ['kategori' => $kategoriId]) }}"
+                                <a href="{{ route('frontdesk.index', ['layanan' => $layananId]) }}"
                                     class="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface">
                                     <span class="material-symbols-outlined text-[16px]">close</span>
                                 </a>
@@ -103,12 +103,12 @@
                         </div>
 
                         <div class="w-full sm:w-64">
-                            <select name="kategori" onchange="this.form.submit()"
+                            <select name="layanan" onchange="this.form.submit()"
                                 class="w-full py-2 px-3 font-body-sm text-body-sm bg-surface-container-lowest border border-outline-variant/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-on-surface shadow-xs">
-                                <option value="">Semua Kategori</option>
-                                @foreach($categories as $cat)
-                                    <option value="{{ $cat->id }}" {{ $kategoriId == $cat->id ? 'selected' : '' }}>
-                                        {{ $cat->nama_layanan }}
+                                <option value="">Semua Layanan</option>
+                                @foreach($layanan as $l)
+                                    <option value="{{ $l->id }}" {{ $layananId == $l->id ? 'selected' : '' }}>
+                                        {{ $l->nama_layanan }}
                                     </option>
                                 @endforeach
                             </select>
@@ -158,7 +158,7 @@
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         <span
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
-                                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
+                                            {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap">
@@ -208,7 +208,7 @@
                                                 </button>
                                                 {{-- Ubah Layanan --}}
                                                 <button type="button"
-                                                    onclick="openKategoriModal({{ $ticket->id }}, '{{ $ticket->id_layanan ?? $ticket->id_kategori_api }}')"
+                                                    onclick="openLayananModal({{ $ticket->id }}, '{{ $ticket->id_layanan }}')"
                                                     class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-outline-variant/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-medium rounded-lg shadow-xs transition-colors"
                                                     title="Ubah Layanan">
                                                     <span class="material-symbols-outlined text-[16px]">label</span>
@@ -302,18 +302,18 @@
         </div>
     </div>
 
-    {{-- MODAL: Ubah Kategori --}}
+    {{-- MODAL: Ubah Layanan --}}
     <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs transition-opacity hidden"
-        id="kategoriModal">
+        id="layananModal">
         <div class="bg-surface-container-lowest rounded-xl max-w-lg w-full p-6 shadow-xl border border-outline-variant/40 flex flex-col gap-4 transform transition-all scale-95 opacity-0"
-            id="kategoriModalBox">
+            id="layananModalBox">
             <div class="flex items-start justify-between">
                 <div class="w-10 h-10 rounded-lg bg-blue-50 text-primary flex items-center justify-center shrink-0">
                     <span class="material-symbols-outlined text-[24px]">label</span>
                 </div>
                 <button
                     class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
-                    onclick="closeKategoriModal()" type="button">
+                    onclick="closeLayananModal()" type="button">
                     <span class="material-symbols-outlined text-[20px]">close</span>
                 </button>
             </div>
@@ -321,24 +321,24 @@
                 <h3 class="text-lg font-bold font-headline-md text-on-surface">Ubah Layanan</h3>
                 <p class="text-xs font-body-sm text-on-surface-variant">Pilih layanan baru untuk tiket ini.</p>
             </div>
-            <form id="kategoriForm" method="POST">
+            <form id="layananForm" method="POST">
                 @csrf
                 <div class="flex flex-col gap-4">
                     <div class="flex flex-col gap-1.5">
                         <label class="font-label-sm text-xs uppercase font-semibold text-on-surface-variant"
-                            for="id_kategori_api">Layanan <span class="text-error">*</span></label>
-                        <select name="id_layanan" id="id_kategori_api"
+                            for="id_layanan">Layanan <span class="text-error">*</span></label>
+                        <select name="id_layanan" id="id_layanan"
                             class="w-full bg-surface-container-lowest text-on-surface rounded-lg p-2.5 text-sm font-body-sm border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
                             required>
-                            @foreach($categories as $cat)
-                                <option value="{{ $cat->id }}">{{ $cat->nama_layanan }}</option>
+                            @foreach($layanan as $l)
+                                <option value="{{ $l->id }}">{{ $l->nama_layanan }}</option>
                             @endforeach
                         </select>
                     </div>
                     <div class="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/30">
                         <button
                             class="px-4 py-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high text-xs font-medium transition-colors"
-                            onclick="closeKategoriModal()" type="button">Batal</button>
+                            onclick="closeLayananModal()" type="button">Batal</button>
                         <button
                             class="px-4 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-medium shadow-sm flex items-center gap-1.5 transition-all"
                             type="submit">
@@ -375,20 +375,20 @@
             setTimeout(() => { modal.classList.add('hidden'); }, 150);
         }
 
-        // Kategori Modal
-        function openKategoriModal(ticketId, currentKategoriId) {
-            document.getElementById('kategoriForm').action = '/frontdesk/tickets/' + ticketId + '/ubah-kategori';
-            if (currentKategoriId) {
-                document.getElementById('id_kategori_api').value = currentKategoriId;
+        // Layanan Modal
+        function openLayananModal(ticketId, currentLayananId) {
+            document.getElementById('layananForm').action = '/frontdesk/tickets/' + ticketId + '/ubah-layanan';
+            if (currentLayananId) {
+                document.getElementById('id_layanan').value = currentLayananId;
             }
-            const modal = document.getElementById('kategoriModal');
-            const box = document.getElementById('kategoriModalBox');
+            const modal = document.getElementById('layananModal');
+            const box = document.getElementById('layananModalBox');
             modal.classList.remove('hidden');
             setTimeout(() => { box.classList.remove('scale-95', 'opacity-0'); box.classList.add('scale-100', 'opacity-100'); }, 10);
         }
-        function closeKategoriModal() {
-            const modal = document.getElementById('kategoriModal');
-            const box = document.getElementById('kategoriModalBox');
+        function closeLayananModal() {
+            const modal = document.getElementById('layananModal');
+            const box = document.getElementById('layananModalBox');
             box.classList.remove('scale-100', 'opacity-100');
             box.classList.add('scale-95', 'opacity-0');
             setTimeout(() => { modal.classList.add('hidden'); }, 150);
@@ -396,6 +396,6 @@
 
         // Close modals on backdrop click
         document.getElementById('distribusiModal')?.addEventListener('click', function (e) { if (e.target === this) closeDistribusiModal(); });
-        document.getElementById('kategoriModal')?.addEventListener('click', function (e) { if (e.target === this) closeKategoriModal(); });
+        document.getElementById('layananModal')?.addEventListener('click', function (e) { if (e.target === this) closeLayananModal(); });
     </script>
 @endsection

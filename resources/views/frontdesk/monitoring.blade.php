@@ -181,7 +181,7 @@
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         <span
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
-                                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
+                                            {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap">

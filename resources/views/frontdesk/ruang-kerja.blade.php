@@ -84,7 +84,7 @@
                                 class="w-full pl-9 pr-8 py-2 bg-surface-container-lowest border border-outline-variant/40 rounded-lg font-body-sm text-body-sm text-on-surface placeholder:text-on-surface-variant/70 focus:outline-none focus:ring-2 focus:ring-primary shadow-xs transition-colors"
                                 name="q" value="{{ $search }}" placeholder="Cari ID tiket, pelapor, kendala..." type="text">
                             @if($search)
-                                <a href="{{ route('frontdesk.ruang-kerja', ['kategori' => $kategoriId]) }}"
+                                <a href="{{ route('frontdesk.ruang-kerja', ['layanan' => $layananId]) }}"
                                     class="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface">
                                     <span class="material-symbols-outlined text-[16px]">close</span>
                                 </a>
@@ -92,16 +92,16 @@
                         </div>
 
                         <!-- <div class="w-full sm:w-64">
-                                                    <select name="kategori" onchange="this.form.submit()"
-                                                        class="w-full py-2 px-3 font-body-sm text-body-sm bg-surface-container-lowest border border-outline-variant/40 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-on-surface shadow-xs">
-                                                        <option value="">Semua Kategori</option>
-                                                        @foreach($categories as $cat)
-                                                            <option value="{{ $cat->id }}" {{ $kategoriId == $cat->id ? 'selected' : '' }}>
-                                                                {{ $cat->nama_layanan }}
-                                                            </option>
-                                                        @endforeach
-                                                    </select>
-                                                </div> -->
+                            <select name="layanan" onchange="this.form.submit()"
+                                class="w-full py-2 px-3 font-body-sm text-body-sm bg-surface-container-lowest border border-outline-variant/40 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-on-surface shadow-xs">
+                                <option value="">Semua Layanan</option>
+                                @foreach($layanan as $l)
+                                    <option value="{{ $l->id }}" {{ $layananId == $l->id ? 'selected' : '' }}>
+                                        {{ $l->nama_layanan }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div> -->
                     </div>
 
                     <div class="flex items-center gap-2 self-end sm:self-auto">
@@ -154,7 +154,7 @@
                                     <td class="py-4 px-5 align-top whitespace-nowrap">
                                         <span
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
-                                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
+                                            {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
                                     </td>
                                     <td class="py-4 px-5 align-top whitespace-nowrap">

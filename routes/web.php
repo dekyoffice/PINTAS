@@ -43,7 +43,8 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'index'])->name('index');
         Route::post('/tickets/{ticket}/ambil', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'ambilTiket'])->name('tickets.ambil');
         Route::post('/tickets/{ticket}/distribusi', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'distribusi'])->name('tickets.distribusi');
-        Route::post('/tickets/{ticket}/ubah-kategori', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'ubahKategori'])->name('tickets.ubah-kategori');
+        Route::post('/tickets/{ticket}/ubah-layanan', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'ubahLayanan'])->name('tickets.ubah-layanan');
+        // Route::post('/tickets/{ticket}/ubah-kategori', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'ubahLayanan'])->name('tickets.ubah-kategori');
         Route::get('/ruang-kerja', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'ruangKerja'])->name('ruang-kerja');
         Route::post('/tickets/{ticket}/selesai', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'selesai'])->name('tickets.selesai');
         Route::get('/monitoring', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'monitoring'])->name('monitoring');
