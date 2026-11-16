@@ -29,7 +29,7 @@
             <!-- 2. Top 4 Metric KPI Cards (Grid 4 Columns) -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
                 <!-- Card 1: Total Tiket -->
-                <a href="{{ route('admin.dashboard', ['status' => 'all', 'kategori_id' => $selectedCategory, 'search' => $search]) }}"
+                <a href="{{ route('admin.dashboard', ['status' => 'all', 'layanan_id' => $selectedLayanan, 'search' => $search]) }}"
                     class="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 border {{ $selectedStatus === 'all' ? 'border-primary ring-2 ring-primary/20 bg-blue-50/20' : 'border-outline-variant/40' }} shadow-sm hover:shadow-md transition-all cursor-pointer"
                     title="Klik untuk melihat semua tiket (terbuka, in progress, dan selesai)">
                     <div class="flex items-center justify-between">
@@ -46,7 +46,7 @@
                 </a>
 
                 <!-- Card 2: Tiket Terbuka (Open) -->
-                <a href="{{ route('admin.dashboard', ['status' => $selectedStatus === 'open' ? 'all' : 'open', 'kategori_id' => $selectedCategory, 'search' => $search]) }}"
+                <a href="{{ route('admin.dashboard', ['status' => $selectedStatus === 'open' ? 'all' : 'open', 'layanan_id' => $selectedLayanan, 'search' => $search]) }}"
                     class="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 border {{ $selectedStatus === 'open' ? 'border-blue-600 ring-2 ring-blue-600/20 bg-blue-50/20' : 'border-outline-variant/40' }} shadow-sm hover:shadow-md transition-all cursor-pointer"
                     title="Klik untuk menyaring tiket Open">
                     <div class="flex items-center justify-between">
@@ -63,7 +63,7 @@
                 </a>
 
                 <!-- Card 3: Sedang Ditangani (In Progress) -->
-                <a href="{{ route('admin.dashboard', ['status' => $selectedStatus === 'progress' ? 'all' : 'progress', 'kategori_id' => $selectedCategory, 'search' => $search]) }}"
+                <a href="{{ route('admin.dashboard', ['status' => $selectedStatus === 'progress' ? 'all' : 'progress', 'layanan_id' => $selectedLayanan, 'search' => $search]) }}"
                     class="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 border {{ $selectedStatus === 'progress' ? 'border-amber-500 ring-2 ring-amber-500/20 bg-amber-50/20' : 'border-outline-variant/40' }} shadow-sm hover:shadow-md transition-all cursor-pointer"
                     title="Klik untuk menyaring tiket In Progress">
                     <div class="flex items-center justify-between">
@@ -80,7 +80,7 @@
                 </a>
 
                 <!-- Card 4: Sudah Diselesaikan -->
-                <a href="{{ route('admin.dashboard', ['status' => $selectedStatus === 'selesai' ? 'all' : 'selesai', 'kategori_id' => $selectedCategory, 'search' => $search]) }}"
+                <a href="{{ route('admin.dashboard', ['status' => $selectedStatus === 'selesai' ? 'all' : 'selesai', 'layanan_id' => $selectedLayanan, 'search' => $search]) }}"
                     class="relative overflow-hidden bg-surface-container-lowest rounded-xl p-5 sm:p-6 border {{ $selectedStatus === 'selesai' ? 'border-emerald-600 ring-2 ring-emerald-600/20 bg-emerald-50/20' : 'border-outline-variant/40' }} shadow-sm hover:shadow-md transition-all cursor-pointer"
                     title="Klik untuk menyaring tiket Selesai">
                     <div class="flex items-center justify-between">
@@ -119,7 +119,7 @@
                                 placeholder="Cari ID tiket, kendala, atau staf..."
                                 type="text">
                             @if(!empty($search))
-                                <a href="{{ route('admin.dashboard', ['status' => $selectedStatus, 'kategori_id' => $selectedCategory]) }}"
+                                <a href="{{ route('admin.dashboard', ['status' => $selectedStatus, 'layanan_id' => $selectedLayanan]) }}"
                                     class="absolute right-2.5 top-1/2 -translate-y-1/2 text-on-surface-variant hover:text-on-surface"
                                     title="Hapus pencarian">
                                     <span class="material-symbols-outlined text-[16px]">close</span>
@@ -131,15 +131,15 @@
                         <div class="w-full sm:w-64">
                             <select
                                 class="w-full py-2 px-3 font-body-sm text-body-sm bg-surface-container-lowest border border-outline-variant/50 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-on-surface shadow-xs cursor-pointer"
-                                id="category-dropdown-filter"
-                                name="kategori_id"
+                                id="layanan-dropdown-filter"
+                                name="layanan_id"
                                 onchange="this.form.submit()">
-                                <option value="all" {{ $selectedCategory === 'all' ? 'selected' : '' }}>
-                                    Semua Kategori ({{ $totalTickets }})
+                                <option value="all" {{ $selectedLayanan === 'all' ? 'selected' : '' }}>
+                                    Semua Layanan ({{ $totalTickets }})
                                 </option>
-                                @foreach($categories as $category)
-                                    <option value="{{ $category->id }}" {{ (string)$selectedCategory === (string)$category->id ? 'selected' : '' }}>
-                                        {{ $category->nama_layanan }} ({{ $category->tickets_count }})
+                                @foreach($layanan as $l)
+                                    <option value="{{ $l->id }}" {{ (string)$selectedLayanan === (string)$l->id ? 'selected' : '' }}>
+                                        {{ $l->nama_layanan }} ({{ $l->tickets_count }})
                                     </option>
                                 @endforeach
                             </select>
@@ -150,7 +150,7 @@
                             <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200">
                                 <span>Status:</span>
                                 <strong class="capitalize">{{ $selectedStatus }}</strong>
-                                <a href="{{ route('admin.dashboard', ['status' => 'all', 'kategori_id' => $selectedCategory, 'search' => $search]) }}"
+                                <a href="{{ route('admin.dashboard', ['status' => 'all', 'layanan_id' => $selectedLayanan, 'search' => $search]) }}"
                                     class="text-blue-700 hover:text-blue-900 ml-1 flex items-center"
                                     title="Hapus filter status">
                                     <span class="material-symbols-outlined text-[14px]">close</span>
@@ -161,7 +161,7 @@
 
                     <!-- Tombol Reset & Refresh -->
                     <div class="flex items-center gap-2 self-end sm:self-auto">
-                        @if($selectedStatus !== 'all' || $selectedCategory !== 'all' || !empty($search))
+                        @if($selectedStatus !== 'all' || $selectedLayanan !== 'all' || !empty($search))
                             <a href="{{ route('admin.dashboard') }}"
                                 class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors text-xs font-medium shadow-xs"
                                 title="Reset semua filter">
@@ -169,7 +169,7 @@
                                 <span>Reset Filter</span>
                             </a>
                         @endif
-                        <a href="{{ route('admin.dashboard', ['status' => $selectedStatus, 'kategori_id' => $selectedCategory]) }}"
+                        <a href="{{ route('admin.dashboard', ['status' => $selectedStatus, 'layanan_id' => $selectedLayanan]) }}"
                             class="p-2 rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors flex items-center justify-center shadow-xs"
                             title="Muat Ulang Halaman">
                             <span class="material-symbols-outlined text-[20px]">refresh</span>
@@ -191,7 +191,7 @@
                         </thead>
                         <tbody class="font-body-sm text-body-sm text-on-surface divide-y divide-outline-variant/20" id="ticket-table-body">
                             @forelse($tickets as $ticket)
-                                <tr class="hover:bg-primary/5 transition-colors ticket-row" data-service="{{ $ticket->id_layanan ?? $ticket->id_kategori_api }}">
+                                <tr class="hover:bg-primary/5 transition-colors ticket-row" data-service="{{ $ticket->id_layanan }}">
                                     <!-- 1. ID & Urgensi -->
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         <div class="flex flex-col">
@@ -220,7 +220,7 @@
                                     <!-- 3. Label Layanan -->
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         <span class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
-                                            {{ $ticket->layanan->nama_layanan ?? ($ticket->kategori->nama_layanan ?? 'Umum') }}
+                                            {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
                                     </td>
 
@@ -308,21 +308,21 @@
 
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            const categoryFilter = document.getElementById('category-dropdown-filter');
+            const layananFilter = document.getElementById('layanan-dropdown-filter') || document.getElementById('category-dropdown-filter');
             const searchInput = document.getElementById('ticket-search');
             const rows = document.querySelectorAll('.ticket-row');
 
             function filterRows() {
-                const selectedCat = categoryFilter ? categoryFilter.value : 'all';
+                const selectedLayanan = layananFilter ? layananFilter.value : 'all';
                 const searchQuery = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
                 rows.forEach(row => {
                     const rowService = row.getAttribute('data-service');
-                    const matchesCategory = (selectedCat === 'all' || rowService === selectedCat);
+                    const matchesLayanan = (selectedLayanan === 'all' || rowService === selectedLayanan);
                     const rowText = row.innerText.toLowerCase();
                     const matchesSearch = !searchQuery || rowText.includes(searchQuery);
 
-                    if (matchesCategory && matchesSearch) {
+                    if (matchesLayanan && matchesSearch) {
                         row.style.display = '';
                     } else {
                         row.style.display = 'none';

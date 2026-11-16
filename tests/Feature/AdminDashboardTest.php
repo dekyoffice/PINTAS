@@ -15,8 +15,8 @@ class AdminDashboardTest extends TestCase
 
     protected User $adminUser;
     protected User $stafUser;
-    protected Layanan $kategoriJaringan;
-    protected Layanan $kategoriAplikasi;
+    protected Layanan $layananJaringan;
+    protected Layanan $layananAplikasi;
 
     protected function setUp(): void
     {
@@ -39,12 +39,12 @@ class AdminDashboardTest extends TestCase
             'email' => 'bambang@pintas.com',
         ]);
 
-        $this->kategoriJaringan = Layanan::create([
+        $this->layananJaringan = Layanan::create([
             'nama_layanan' => 'Jaringan & Server',
             'status_aktif' => true,
         ]);
 
-        $this->kategoriAplikasi = Layanan::create([
+        $this->layananAplikasi = Layanan::create([
             'nama_layanan' => 'Perangkat Lunak',
             'status_aktif' => true,
         ]);
@@ -58,7 +58,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081234567891',
             'nama_pemohon' => 'Budi Santoso (Dinas Pendidikan)',
             'keluhan' => 'Koneksi internet di ruang server Gedung B terputus',
-            'id_layanan' => $this->kategoriJaringan->id,
+            'id_layanan' => $this->layananJaringan->id,
             'status' => 'open',
         ]);
 
@@ -67,7 +67,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081298765432',
             'nama_pemohon' => 'Siti Rahmawati (Bappeda)',
             'keluhan' => 'Permohonan aktivasi akun email dinas dan e-Planning',
-            'id_layanan' => $this->kategoriAplikasi->id,
+            'id_layanan' => $this->layananAplikasi->id,
             'status' => 'progress',
             'assigned_at' => now(),
         ]);
@@ -77,7 +77,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081311223344',
             'nama_pemohon' => 'Hendra Wijaya (Kecamatan Sukamaju)',
             'keluhan' => 'Reset kata sandi aplikasi SIPD',
-            'id_layanan' => $this->kategoriAplikasi->id,
+            'id_layanan' => $this->layananAplikasi->id,
             'status' => 'selesai',
             'assigned_at' => now()->subHours(3),
         ]);
@@ -108,10 +108,10 @@ class AdminDashboardTest extends TestCase
         $response->assertSee('#' . $t3->id);
         $response->assertSee('Hendra Wijaya (Kecamatan Sukamaju)');
 
-        // Verifikasi Kategori Dropdown Dinamis
+        // Verifikasi Layanan Dropdown Dinamis
         $response->assertSee('Jaringan &amp; Server (1)', false);
         $response->assertSee('Perangkat Lunak (2)', false);
-        $response->assertSee('Semua Kategori (3)');
+        $response->assertSee('Semua Layanan (3)');
     }
 
     public function test_admin_dashboard_can_filter_by_status(): void
@@ -121,7 +121,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081234567891',
             'nama_pemohon' => 'Budi Santoso',
             'keluhan' => 'Kendala Jaringan Open',
-            'id_layanan' => $this->kategoriJaringan->id,
+            'id_layanan' => $this->layananJaringan->id,
             'status' => 'open',
         ]);
 
@@ -130,7 +130,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081298765432',
             'nama_pemohon' => 'Siti Rahmawati',
             'keluhan' => 'Kendala Aplikasi Progress',
-            'id_layanan' => $this->kategoriAplikasi->id,
+            'id_layanan' => $this->layananAplikasi->id,
             'status' => 'progress',
         ]);
 
@@ -158,7 +158,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081234567891',
             'nama_pemohon' => 'Budi Santoso',
             'keluhan' => 'Kerusakan Switch Ruang Data',
-            'id_layanan' => $this->kategoriJaringan->id,
+            'id_layanan' => $this->layananJaringan->id,
             'status' => 'open',
         ]);
 
@@ -167,7 +167,7 @@ class AdminDashboardTest extends TestCase
             'nomor_wa' => '081298765432',
             'nama_pemohon' => 'Siti Rahmawati',
             'keluhan' => 'Aplikasi SIPD Error',
-            'id_layanan' => $this->kategoriAplikasi->id,
+            'id_layanan' => $this->layananAplikasi->id,
             'status' => 'open',
         ]);
 

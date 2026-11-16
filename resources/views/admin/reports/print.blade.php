@@ -386,7 +386,7 @@
             {{ $endDate ? \Carbon\Carbon::parse($endDate)->format('d/m/Y') : 'Sekarang' }}
             <span style="margin-left: 14px;">
                 <strong>Layanan:</strong>
-                {{ $selectedKategori->nama_layanan ?? 'Semua Layanan' }}
+                {{ $selectedLayanan->nama_layanan ?? 'Semua Layanan' }}
             </span>
             <span style="margin-left: 14px;">
                 <strong>Periode Grafik:</strong>
@@ -521,7 +521,7 @@
                     <td><strong>#TKT-{{ $t->id }}</strong></td>
                     <td>{{ $t->created_at ? $t->created_at->format('d/m/Y H:i') : '-' }}</td>
                     <td>{{ $t->nama_pemohon ?? '-' }}</td>
-                    <td>{{ $t->layanan->nama_layanan ?? ($t->kategori->nama_layanan ?? 'Umum') }}</td>
+                    <td>{{ $t->layanan->nama_layanan ?? 'Umum' }}</td>
                     <td>{{ \Illuminate\Support\Str::limit($t->keluhan, 60) }}</td>
                     <td>{{ $t->user->name ?? 'Belum Ditugaskan' }}</td>
                     <td class="text-center">

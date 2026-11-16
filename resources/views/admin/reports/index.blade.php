@@ -59,19 +59,19 @@
             <div class="hidden absolute right-0 mt-2 w-56 bg-surface-container-lowest rounded-xl shadow-xl p-1.5 z-30 border border-outline-variant/40"
               id="exportMenu">
               <a id="printReportLink" class="flex items-center gap-2.5 px-3 py-2 text-on-surface rounded-lg hover:bg-surface-container-low transition-colors font-body-sm text-body-sm"
-                href="{{ route('admin.reports.print', ['start_date' => $startDate, 'end_date' => $endDate, 'kategori_id' => $kategoriId]) }}"
+                href="{{ route('admin.reports.print', ['start_date' => $startDate, 'end_date' => $endDate, 'layanan_id' => $layananId]) }}"
                 target="_blank" title="Cetak / Pratinjau Dokumen PDF">
                 <span class="material-symbols-outlined text-error text-[20px]">picture_as_pdf</span>
                 <span class="font-medium">Dokumen PDF (.pdf)</span>
               </a>
               <a class="flex items-center gap-2.5 px-3 py-2 text-on-surface rounded-lg hover:bg-surface-container-low transition-colors font-body-sm text-body-sm"
-                href="{{ route('admin.reports.export', ['format' => 'excel', 'start_date' => $startDate, 'end_date' => $endDate, 'kategori_id' => $kategoriId]) }}"
+                href="{{ route('admin.reports.export', ['format' => 'excel', 'start_date' => $startDate, 'end_date' => $endDate, 'layanan_id' => $layananId]) }}"
                 title="Unduh Spreadsheet Excel">
                 <span class="material-symbols-outlined text-primary text-[20px]">table_view</span>
                 <span class="font-medium">Spreadsheet Excel (.csv)</span>
               </a>
               <a class="flex items-center gap-2.5 px-3 py-2 text-on-surface rounded-lg hover:bg-surface-container-low transition-colors font-body-sm text-body-sm"
-                href="{{ route('admin.reports.export', ['format' => 'csv', 'start_date' => $startDate, 'end_date' => $endDate, 'kategori_id' => $kategoriId]) }}"
+                href="{{ route('admin.reports.export', ['format' => 'csv', 'start_date' => $startDate, 'end_date' => $endDate, 'layanan_id' => $layananId]) }}"
                 title="Unduh Data Mentah CSV">
                 <span class="material-symbols-outlined text-secondary text-[20px]">csv</span>
                 <span class="font-medium">Data Mentah CSV (.csv)</span>
@@ -126,7 +126,7 @@
         </div>
       </div>
 
-      <!-- 3. Form Filter Toolbar (Rentang Waktu & Kategori Layanan) -->
+      <!-- 3. Form Filter Toolbar (Rentang Waktu & Layanan) -->
       <form method="GET" action="{{ route('admin.reports.index') }}"
         class="bg-surface-container-lowest p-4 sm:p-5 rounded-xl shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4 border border-outline-variant/40">
         
@@ -148,17 +148,17 @@
             </div>
           </div>
 
-          <!-- Dropdown Kategori Layanan -->
+          <!-- Dropdown Layanan -->
           <div class="relative w-full sm:w-auto">
             <div class="flex items-center bg-surface-container-lowest rounded-lg px-3 py-2 border border-outline-variant/50 shadow-xs">
               <span class="material-symbols-outlined text-[18px] text-on-surface-variant mr-1.5">tune</span>
-              <select name="kategori_id"
+              <select name="layanan_id"
                 class="bg-transparent font-body-sm text-body-sm text-on-surface focus:outline-none cursor-pointer pr-4 w-full sm:w-auto"
-                id="categoryFilter">
+                id="layananFilter">
                 <option value="all">Semua Layanan</option>
-                @foreach($categories as $cat)
-                  <option value="{{ $cat->id }}" {{ $kategoriId == $cat->id ? 'selected' : '' }}>
-                    {{ $cat->nama_layanan }}
+                @foreach($layanan as $l)
+                  <option value="{{ $l->id }}" {{ $layananId == $l->id ? 'selected' : '' }}>
+                    {{ $l->nama_layanan }}
                   </option>
                 @endforeach
               </select>
@@ -173,7 +173,7 @@
               <span>Terapkan Filter</span>
             </button>
 
-            @if($startDate || $endDate || ($kategoriId && $kategoriId !== 'all'))
+            @if($startDate || $endDate || ($layananId && $layananId !== 'all'))
               <a href="{{ route('admin.reports.index') }}"
                 class="inline-flex items-center gap-1 px-3 py-2 rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-medium transition-colors shadow-xs"
                 title="Hapus Filter">
@@ -206,14 +206,14 @@
                 </span>
               </div>
               <p class="text-xs text-on-surface-variant font-body-sm">
-                Rincian tiket aduan dan permohonan layanan yang tercatat sesuai kriteria filter periode dan kategori
+                Rincian tiket aduan dan permohonan layanan yang tercatat sesuai kriteria filter periode dan layanan
               </p>
             </div>
           </div>
           <div class="flex items-center gap-2 self-start sm:self-auto">
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant/50 text-xs text-on-surface-variant font-medium shadow-xs">
               <span class="material-symbols-outlined text-[14px]">tune</span>
-              Kategori: {{ $categories->firstWhere('id', $kategoriId)->nama_layanan ?? 'Semua Layanan' }}
+              Layanan: {{ $layanan->firstWhere('id', $layananId)->nama_layanan ?? 'Semua Layanan' }}
             </span>
           </div>
         </div>
@@ -261,7 +261,7 @@
                   <!-- Layanan -->
                   <td class="py-4 px-5 whitespace-nowrap">
                     <span class="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-surface-container text-on-surface border border-outline-variant/30">
-                      {{ $t->layanan->nama_layanan ?? ($t->kategori->nama_layanan ?? 'Umum') }}
+                      {{ $t->layanan->nama_layanan ?? 'Umum' }}
                     </span>
                   </td>
 
@@ -318,7 +318,7 @@
                       </div>
                       <span class="text-base font-semibold text-on-surface">Tidak ada data tiket</span>
                       <p class="text-xs text-on-surface-variant mt-1 max-w-sm">
-                        Tidak ditemukan data tiket yang tercatat pada filter rentang tanggal atau kategori yang dipilih.
+                        Tidak ditemukan data tiket yang tercatat pada filter rentang tanggal atau layanan yang dipilih.
                       </p>
                     </div>
                   </td>

@@ -15,7 +15,7 @@ class AdminReportTest extends TestCase
 
     protected User $adminUser;
     protected User $stafUser;
-    protected Layanan $kategori;
+    protected Layanan $layanan;
 
     protected function setUp(): void
     {
@@ -37,7 +37,7 @@ class AdminReportTest extends TestCase
             'email' => 'budi@pintas.com',
         ]);
 
-        $this->kategori = Layanan::create([
+        $this->layanan = Layanan::create([
             'nama_layanan' => 'Perangkat Lunak',
             'status_aktif' => true,
         ]);
@@ -50,7 +50,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Aplikasi absensi error',
-            'id_layanan' => $this->kategori->id,
+            'id_layanan' => $this->layanan->id,
             'status' => 'selesai',
             'assigned_at' => now()->subHours(2),
         ]);
@@ -70,7 +70,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Aplikasi error',
-            'id_layanan' => $this->kategori->id,
+            'id_layanan' => $this->layanan->id,
             'status' => 'selesai',
             'created_at' => '2026-10-01 10:00:00',
         ]);
@@ -78,7 +78,7 @@ class AdminReportTest extends TestCase
         $response = $this->actingAs($this->adminUser)->get(route('admin.reports.index', [
             'start_date' => '2026-10-01',
             'end_date' => '2026-10-02',
-            'kategori_id' => $this->kategori->id,
+            'layanan_id' => $this->layanan->id,
         ]));
 
         $response->assertStatus(200);
@@ -92,7 +92,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Gangguan Server',
-            'id_layanan' => $this->kategori->id,
+            'id_layanan' => $this->layanan->id,
             'status' => 'selesai',
         ]);
 
@@ -139,7 +139,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Router restart berkala',
-            'id_layanan' => $this->kategori->id,
+            'id_layanan' => $this->layanan->id,
             'status' => 'selesai',
             'created_at' => now(),
         ]);
@@ -147,14 +147,14 @@ class AdminReportTest extends TestCase
         $response = $this->actingAs($this->adminUser)->get(route('admin.reports.print', [
             'start_date' => now()->format('Y-m-d'),
             'end_date' => now()->format('Y-m-d'),
-            'kategori_id' => $this->kategori->id,
+            'layanan_id' => $this->layanan->id,
             'period' => 'day',
         ]));
 
         $response->assertStatus(200);
         $response->assertViewHas('chartData');
-        $response->assertViewHas('selectedKategori');
-        $response->assertSee($this->kategori->nama_layanan);
+        $response->assertViewHas('selectedLayanan');
+        $response->assertSee($this->layanan->nama_layanan);
         $response->assertSee('chartSummaryTable');
         $response->assertSee('Periode Grafik:');
         $response->assertSee('Harian');
@@ -170,7 +170,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Andi Wijaya',
             'keluhan' => 'Router restart berkala',
-            'id_layanan' => $this->kategori->id,
+            'id_layanan' => $this->layanan->id,
             'status' => 'selesai',
             'created_at' => now(),
         ]);
@@ -196,7 +196,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567890',
             'nama_pemohon' => 'Bambang Pamungkas',
             'keluhan' => 'Permasalahan printer dan switch',
-            'id_layanan' => $this->kategori->id,
+            'id_layanan' => $this->layanan->id,
             'status' => 'open',
             'created_at' => now(),
         ]);
@@ -214,7 +214,7 @@ class AdminReportTest extends TestCase
 
     public function test_admin_reports_ticket_list_filtered_by_date_and_category(): void
     {
-        $kategoriJaringan = Layanan::create([
+        $layananJaringan = Layanan::create([
             'nama_layanan' => 'Jaringan Internet',
             'status_aktif' => true,
         ]);
@@ -225,7 +225,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567891',
             'nama_pemohon' => 'Ahmad Dahlan',
             'keluhan' => 'Koneksi FO terputus',
-            'id_layanan' => $kategoriJaringan->id,
+            'id_layanan' => $layananJaringan->id,
             'status' => 'progress',
         ]);
 
@@ -235,7 +235,7 @@ class AdminReportTest extends TestCase
             'nomor_wa' => '081234567892',
             'nama_pemohon' => 'Siti Nurhaliza',
             'keluhan' => 'Bug modul pelaporan',
-            'id_layanan' => $this->kategori->id,
+            'id_layanan' => $this->layanan->id,
             'status' => 'selesai',
         ]);
 
@@ -244,7 +244,7 @@ class AdminReportTest extends TestCase
         $response = $this->actingAs($this->adminUser)->get(route('admin.reports.index', [
             'start_date' => '2026-10-01',
             'end_date' => '2026-10-31',
-            'kategori_id' => $kategoriJaringan->id,
+            'layanan_id' => $layananJaringan->id,
         ]));
 
         \Carbon\Carbon::setTestNow(); // Reset time

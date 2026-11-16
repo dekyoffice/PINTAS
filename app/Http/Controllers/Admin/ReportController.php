@@ -19,9 +19,9 @@ class ReportController extends Controller
     {
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
-        $kategoriId = $request->query('kategori_id', 'all');
+        $layananId = $request->query('layanan_id', $request->query('kategori_id', 'all'));
 
-        // Query tiket dengan filter tanggal dan kategori
+        // Query tiket dengan filter tanggal dan layanan
         $ticketQuery = Ticket::with(['user.bidangStaf', 'layanan']);
 
         if ($startDate) {
@@ -32,8 +32,8 @@ class ReportController extends Controller
             $ticketQuery->whereDate('created_at', '<=', $endDate);
         }
 
-        if ($kategoriId && $kategoriId !== 'all') {
-            $ticketQuery->where('id_layanan', $kategoriId);
+        if ($layananId && $layananId !== 'all') {
+            $ticketQuery->where('id_layanan', $layananId);
         }
 
         // Hitung total tiket & metrik
@@ -49,7 +49,7 @@ class ReportController extends Controller
             ->orderBy('name')
             ->get();
 
-        $staffPerformance = $staffUsers->map(function ($staff) use ($startDate, $endDate, $kategoriId) {
+        $staffPerformance = $staffUsers->map(function ($staff) use ($startDate, $endDate, $layananId) {
             $staffTicketsQuery = Ticket::where('user_id', $staff->id);
 
             if ($startDate) {
@@ -58,8 +58,8 @@ class ReportController extends Controller
             if ($endDate) {
                 $staffTicketsQuery->whereDate('created_at', '<=', $endDate);
             }
-            if ($kategoriId && $kategoriId !== 'all') {
-                $staffTicketsQuery->where('id_layanan', $kategoriId);
+            if ($layananId && $layananId !== 'all') {
+                $staffTicketsQuery->where('id_layanan', $layananId);
             }
 
             $handled = (clone $staffTicketsQuery)->count();
@@ -80,11 +80,11 @@ class ReportController extends Controller
             ];
         });
 
-        // Daftar kategori untuk dropdown
-        $categories = Layanan::where('status_aktif', true)->orderBy('nama_layanan')->get();
+        // Daftar layanan untuk dropdown
+        $layanan = Layanan::where('status_aktif', true)->orderBy('nama_layanan')->get();
 
         // Data tren grafik (Per Hari, Per Bulan, Per Tahun)
-        $chartData = $this->getTrendChartData($startDate, $endDate, $kategoriId);
+        $chartData = $this->getTrendChartData($startDate, $endDate, $layananId);
 
         // Query daftar tiket penugasan terkait dengan paginasi
         $tickets = (clone $ticketQuery)
@@ -99,10 +99,10 @@ class ReportController extends Controller
             'totalOpen',
             'resolutionRate',
             'staffPerformance',
-            'categories',
+            'layanan',
             'startDate',
             'endDate',
-            'kategoriId',
+            'layananId',
             'chartData',
             'tickets'
         ));
@@ -111,12 +111,12 @@ class ReportController extends Controller
     /**
      * Menghasilkan data tren grafik per hari, per bulan, dan per tahun
      */
-    protected function getTrendChartData(?string $startDate, ?string $endDate, ?string $kategoriId): array
+    protected function getTrendChartData(?string $startDate, ?string $endDate, ?string $layananId): array
     {
-        $baseQuery = function () use ($kategoriId) {
+        $baseQuery = function () use ($layananId) {
             $q = Ticket::query();
-            if ($kategoriId && $kategoriId !== 'all') {
-                $q->where('id_layanan', $kategoriId);
+            if ($layananId && $layananId !== 'all') {
+                $q->where('id_layanan', $layananId);
             }
             return $q;
         };
@@ -245,7 +245,7 @@ class ReportController extends Controller
     {
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
-        $kategoriId = $request->query('kategori_id', 'all');
+        $layananId = $request->query('layanan_id', $request->query('kategori_id', 'all'));
         $format = $request->query('format', 'excel'); // excel / csv
 
         $ticketQuery = Ticket::with(['user.bidangStaf', 'layanan']);
@@ -258,8 +258,8 @@ class ReportController extends Controller
             $ticketQuery->whereDate('created_at', '<=', $endDate);
         }
 
-        if ($kategoriId && $kategoriId !== 'all') {
-            $ticketQuery->where('id_layanan', $kategoriId);
+        if ($layananId && $layananId !== 'all') {
+            $ticketQuery->where('id_layanan', $layananId);
         }
 
         $tickets = $ticketQuery->orderBy('created_at', 'desc')->get();
@@ -299,7 +299,7 @@ class ReportController extends Controller
                 'Tanggal Masuk',
                 'Nama Pemohon',
                 'No WhatsApp',
-                'Kategori Layanan',
+                'Layanan',
                 'Kendala / Permohonan',
                 'Staf Penanggung Jawab',
                 'Bidang / Departemen',
@@ -313,7 +313,7 @@ class ReportController extends Controller
                     $t->created_at ? $t->created_at->format('Y-m-d H:i') : '-',
                     $t->nama_pemohon ?? '-',
                     $t->nomor_wa ?? '-',
-                    $t->kategori->nama_layanan ?? 'Umum',
+                    $t->layanan->nama_layanan ?? 'Umum',
                     str_replace(["\r", "\n", "\t"], ' ', $t->keluhan ?? '-'),
                     $t->user->name ?? 'Belum Ditugaskan',
                     $t->user->bidangStaf->nama_bidang ?? ($t->user ? ($t->user->role === 'front_desk' ? 'Front Desk' : 'Staf Bidang') : '-'),
@@ -333,7 +333,7 @@ class ReportController extends Controller
     {
         $startDate = $request->query('start_date');
         $endDate = $request->query('end_date');
-        $kategoriId = $request->query('kategori_id', 'all');
+        $layananId = $request->query('layanan_id', $request->query('kategori_id', 'all'));
 
         $ticketQuery = Ticket::with(['user.bidangStaf', 'layanan']);
 
@@ -345,8 +345,8 @@ class ReportController extends Controller
             $ticketQuery->whereDate('created_at', '<=', $endDate);
         }
 
-        if ($kategoriId && $kategoriId !== 'all') {
-            $ticketQuery->where('id_layanan', $kategoriId);
+        if ($layananId && $layananId !== 'all') {
+            $ticketQuery->where('id_layanan', $layananId);
         }
 
         $tickets = $ticketQuery->orderBy('created_at', 'desc')->get();
@@ -376,8 +376,8 @@ class ReportController extends Controller
         });
 
         // Hitung data chart grafik tersinkronisasi dengan filter
-        $chartData = $this->getTrendChartData($startDate, $endDate, $kategoriId);
-        $selectedKategori = ($kategoriId && $kategoriId !== 'all') ? Layanan::find($kategoriId) : null;
+        $chartData = $this->getTrendChartData($startDate, $endDate, $layananId);
+        $selectedLayanan = ($layananId && $layananId !== 'all') ? Layanan::find($layananId) : null;
         $period = $request->query('period', 'day');
 
         return view('admin.reports.print', compact(
@@ -389,8 +389,8 @@ class ReportController extends Controller
             'staffPerformance',
             'startDate',
             'endDate',
-            'kategoriId',
-            'selectedKategori',
+            'layananId',
+            'selectedLayanan',
             'chartData',
             'period'
         ));

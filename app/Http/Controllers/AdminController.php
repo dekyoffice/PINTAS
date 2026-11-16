@@ -6,7 +6,6 @@ use Illuminate\Http\Request;
 use App\Models\User;
 use App\Models\Ticket;
 use App\Models\Layanan;
-use App\Models\KategoriLayanan;
 use App\Models\BidangStaf;
 use App\Models\WaLog;
 use App\Services\SlaService;
@@ -24,21 +23,21 @@ class AdminController extends Controller
         $totalTickets = Ticket::count();
 
         // 2. Layanan untuk Filter Dropdown dengan counter tiket
-        $categories = Layanan::where('status_aktif', true)
+        $layanan = Layanan::where('status_aktif', true)
             ->withCount('tickets')
             ->orderBy('nama_layanan')
             ->get();
 
         // 3. Query Tiket dengan filter server-side
-        $selectedCategory = $request->query('kategori_id', 'all');
+        $selectedLayanan = $request->query('layanan_id', 'all');
         $selectedStatus = $request->query('status', 'all');
         $search = $request->query('search');
 
         $query = Ticket::with(['user.bidangStaf', 'layanan'])
             ->latest();
 
-        if ($selectedCategory && $selectedCategory !== 'all') {
-            $query->where('id_layanan', $selectedCategory);
+        if ($selectedLayanan && $selectedLayanan !== 'all') {
+            $query->where('id_layanan', $selectedLayanan);
         }
 
         if ($selectedStatus && $selectedStatus !== 'all') {
@@ -64,9 +63,9 @@ class AdminController extends Controller
             'totalProgress',
             'totalSelesai',
             'totalTickets',
-            'categories',
+            'layanan',
             'tickets',
-            'selectedCategory',
+            'selectedLayanan',
             'selectedStatus',
             'search'
         ));
