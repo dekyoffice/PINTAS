@@ -187,11 +187,20 @@
                                                 onsubmit="return confirm('Apakah Anda yakin ingin mengambil tiket #{{ $ticket->id }} ini?');"
                                                 class="inline">
                                                 @csrf
+                                                {{-- Ambil Tiket--}}
                                                 <button type="submit"
                                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-medium rounded-lg shadow-sm transition-colors"
                                                     title="Ambil Tiket">
                                                     <span class="material-symbols-outlined text-[16px]">touch_app</span>
                                                     <span>Ambil Tiket</span>
+                                                </button>
+                                               {{-- Ubah Layanan --}}
+                                                <button type="button"
+                                                    onclick="openLayananModal({{ $ticket->id }}, '{{ $ticket->id_layanan }}')"
+                                                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-outline-variant/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-medium rounded-lg shadow-xs transition-colors"
+                                                    title="Ubah Layanan">
+                                                    <span class="material-symbols-outlined text-[16px]">label</span>
+                                                    <span class="hidden sm:inline">Ubah Layanan</span>
                                                 </button>
                                             </form>
                                         @endif
@@ -227,4 +236,78 @@
             </div>
         </div>
     </div>
+
+    {{-- MODAL: Ubah Layanan --}}
+    <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs transition-opacity hidden"
+        id="layananModal">
+        <div class="bg-surface-container-lowest rounded-xl max-w-lg w-full p-6 shadow-xl border border-outline-variant/40 flex flex-col gap-4 transform transition-all scale-95 opacity-0"
+            id="layananModalBox">
+            <div class="flex items-start justify-between">
+                <div class="w-10 h-10 rounded-lg bg-blue-50 text-primary flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-[24px]">label</span>
+                </div>
+                <button
+                    class="w-8 h-8 rounded-lg flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors"
+                    onclick="closeLayananModal()" type="button">
+                    <span class="material-symbols-outlined text-[20px]">close</span>
+                </button>
+            </div>
+            <div class="flex flex-col gap-1">
+                <h3 class="text-lg font-bold font-headline-md text-on-surface">Ubah Layanan</h3>
+                <p class="text-xs font-body-sm text-on-surface-variant">Pilih layanan baru untuk tiket ini.</p>
+            </div>
+            <form id="layananForm" method="POST">
+                @csrf
+                <div class="flex flex-col gap-4">
+                    <div class="flex flex-col gap-1.5">
+                        <label class="font-label-sm text-xs uppercase font-semibold text-on-surface-variant"
+                            for="id_layanan">Layanan <span class="text-error">*</span></label>
+                        <select name="id_layanan" id="id_layanan"
+                            class="w-full bg-surface-container-lowest text-on-surface rounded-lg p-2.5 text-sm font-body-sm border border-outline-variant/50 focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
+                            required>
+                            @foreach($layanan as $l)
+                                <option value="{{ $l->id }}">{{ $l->nama_layanan }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant/30">
+                        <button
+                            class="px-4 py-2 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high text-xs font-medium transition-colors"
+                            onclick="closeLayananModal()" type="button">Batal</button>
+                        <button
+                            class="px-4 py-2 rounded-lg bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-medium shadow-sm flex items-center gap-1.5 transition-all"
+                            type="submit">
+                            <span class="material-symbols-outlined text-[16px]">save</span>
+                            <span>Simpan Perubahan</span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Layanan Modal
+        function openLayananModal(ticketId, currentLayananId) {
+            document.getElementById('layananForm').action = '/frontdesk/tickets/' + ticketId + '/ubah-layanan';
+            if (currentLayananId) {
+                document.getElementById('id_layanan').value = currentLayananId;
+            }
+            const modal = document.getElementById('layananModal');
+            const box = document.getElementById('layananModalBox');
+            modal.classList.remove('hidden');
+            setTimeout(() => { box.classList.remove('scale-95', 'opacity-0'); box.classList.add('scale-100', 'opacity-100'); }, 10);
+        }
+        function closeLayananModal() {
+            const modal = document.getElementById('layananModal');
+            const box = document.getElementById('layananModalBox');
+            box.classList.remove('scale-100', 'opacity-100');
+            box.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => { modal.classList.add('hidden'); }, 150);
+        }
+
+        // Close modals on backdrop click
+        document.getElementById('distribusiModal')?.addEventListener('click', function (e) { if (e.target === this) closeDistribusiModal(); });
+        document.getElementById('layananModal')?.addEventListener('click', function (e) { if (e.target === this) closeLayananModal(); });
+    </script>
 @endsection
