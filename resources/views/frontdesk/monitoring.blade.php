@@ -49,7 +49,7 @@
                     <div class="flex items-center justify-between">
                         <span
                             class="font-label-md text-label-md uppercase tracking-wider text-on-surface-variant font-semibold">
-                            TIKET &gt; 2 JAM DI STAF
+                            TIKET MENDEKATI 2 JAM DI STAF
                         </span>
                         <div class="w-10 h-10 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
                             <span class="material-symbols-outlined text-[22px]">timer_off</span>
@@ -202,8 +202,12 @@
                                     </td>
                                     <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
                                         <button type="button"
-                                            onclick="openRecallModal({{ $ticket->id }}, '{{ addslashes($ticket->user->name ?? 'Staf') }}', '{{ addslashes($ticket->keluhan) }}', '{{ $hoursHeld }} jam kerja ({{ $ticket->assigned_at ? $ticket->assigned_at->diffForHumans() : '-' }})')"
-                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-lg shadow-sm transition-colors"
+                                            data-ticket-id="{{ $ticket->id }}"
+                                            data-staff-name="{{ $ticket->user->name ?? 'Staf' }}"
+                                            data-issue="{{ $ticket->keluhan }}"
+                                            data-dormancy="{{ $hoursHeld }} jam kerja ({{ $ticket->assigned_at ? $ticket->assigned_at->diffForHumans() : '-' }})"
+                                            onclick="openRecallModal(this, event)"
+                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-lg shadow-sm transition-colors cursor-pointer"
                                             title="Tarik kembali ke Antrean Utama">
                                             <span class="material-symbols-outlined text-[16px]">undo</span>
                                             <span>Tarik Tiket</span>
@@ -291,21 +295,6 @@
                 @csrf
                 <div class="flex flex-col gap-3">
                     <div class="flex flex-col gap-1.5">
-                        <label class="font-label-sm text-label-sm uppercase font-semibold text-on-surface"
-                            for="recallReason">Alasan Penarikan ke Antrean Utama <span class="text-red-500">*</span></label>
-                        <select name="alasan"
-                            class="w-full bg-surface-container-lowest border border-outline-variant/50 rounded-lg p-2.5 text-xs text-on-surface focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
-                            id="recallReason" required>
-                            <option value="Terabaikan > 2 Jam tanpa catatan progres lapangan">Terabaikan > 2 Jam tanpa
-                                catatan progres lapangan</option>
-                            <option value="Eskalasi mendesak dari Pimpinan / SLA Kritis">Eskalasi mendesak dari Pimpinan /
-                                SLA Kritis</option>
-                            <option value="Teknisi berhalangan / sedang menangani insiden lain">Teknisi berhalangan / sedang
-                                menangani insiden lain</option>
-                            <option value="Peralihan ke shift teknisi cadangan">Peralihan ke shift teknisi cadangan</option>
-                            <option value="Permintaan langsung dari pelapor / penyesuaian triase">Permintaan langsung dari
-                                pelapor / penyesuaian triase</option>
-                        </select>
                     </div>
 
                     <div class="p-3 rounded-lg bg-blue-50 border border-blue-200/60 flex items-center gap-2.5">
@@ -333,7 +322,24 @@
     </div>
 
     <script>
-        function openRecallModal(ticketId, staffName, issue, dormancy) {
+        function openRecallModal(buttonOrId, staffName, issue, dormancy, event) {
+            if (window.event) {
+                window.event.stopPropagation();
+            }
+            if (event && event.stopPropagation) {
+                event.stopPropagation();
+            }
+
+            let ticketId;
+            if (typeof buttonOrId === 'object' && buttonOrId !== null && buttonOrId.dataset) {
+                ticketId = buttonOrId.dataset.ticketId;
+                staffName = buttonOrId.dataset.staffName;
+                issue = buttonOrId.dataset.issue;
+                dormancy = buttonOrId.dataset.dormancy;
+            } else {
+                ticketId = buttonOrId;
+            }
+
             document.getElementById('modalTicketId').textContent = '#' + ticketId;
             document.getElementById('modalStaffName').textContent = staffName;
             document.getElementById('modalIssue').textContent = issue;
