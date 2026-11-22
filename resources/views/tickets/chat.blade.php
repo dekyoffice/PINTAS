@@ -77,7 +77,7 @@
 
     <!-- 1. TOP HEADER -->
     <header class="bg-white border-b border-slate-200/90 shrink-0 z-20 shadow-xs">
-        <div class="px-5 py-3 max-w-[1920px] mx-auto flex flex-wrap items-center justify-between gap-4">
+        <div class="px-5 py-3 w-full flex flex-wrap items-center justify-between gap-4">
             <!-- Left: Back Button -->
             <div class="flex items-center gap-3">
                 <a href="{{ $backRoute }}"
@@ -131,7 +131,7 @@
 
     <!-- 2. MAIN WORKSPACE (SPLIT 2 COLUMNS: 35% LEFT, 65% RIGHT) -->
     <main
-        class="flex-1 max-w-[1920px] w-full mx-auto p-3 lg:p-4 gap-4 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
+        class="flex-1 w-full p-3 lg:p-4 gap-4 grid grid-cols-1 lg:grid-cols-12 overflow-hidden">
 
         <!-- ========================================== -->
         <!-- KOLOM KIRI: INFO & KONTROL TIKET (~35%)    -->
