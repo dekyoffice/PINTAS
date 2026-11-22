@@ -58,9 +58,22 @@ class FrontdeskTest extends TestCase
 
     public function test_frontdesk_monitoring_can_be_accessed(): void
     {
+        $multilineTicket = Ticket::create([
+            'nama_pemohon' => 'Budi Santoso',
+            'nomor_wa' => '08123456789',
+            'keluhan' => "Koneksi internet putus.\nMohon bantuan dicek segera \"urgent\".",
+            'id_layanan' => $this->layanan->id,
+            'user_id' => $this->stafUser->id,
+            'status' => 'progress',
+            'assigned_at' => now()->subHours(2),
+        ]);
+
         $response = $this->actingAs($this->frontDeskUser)->get(route('frontdesk.monitoring'));
         $response->assertStatus(200);
         $response->assertSee('Monitoring Staf Bidang');
+        $response->assertSee('data-ticket-id="' . $multilineTicket->id . '"', false);
+        $response->assertSee('data-staff-name="' . $this->stafUser->name . '"', false);
+        $response->assertSee('Tarik Tiket');
     }
 
     public function test_frontdesk_can_take_ticket(): void
