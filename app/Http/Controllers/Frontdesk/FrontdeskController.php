@@ -287,9 +287,9 @@ class FrontdeskController extends Controller
      */
     public function tarikTiket(Request $request, Ticket $ticket): \Illuminate\Http\RedirectResponse
     {
-        $request->validate([
-            'alasan' => 'required|string|max:500',
-        ]);
+        // $request->validate([
+        //     'alasan' => 'required|string|max:500',
+        // ]);
 
         $previousUserId = $ticket->user_id;
 
