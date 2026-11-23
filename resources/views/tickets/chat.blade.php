@@ -441,7 +441,7 @@
 
                     @if($log->sender_type === 'pemohon')
                         <!-- Bubble Kiri: Pesan dari Pemohon -->
-                        <div class="flex items-end gap-2 max-w-xl">
+                        <div id="msg-{{ $log->id }}" class="flex items-end gap-2 max-w-xl">
                             <div
                                 class="w-7 h-7 rounded-full bg-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0 mb-1">
                                 {{ strtoupper(substr($ticket->nama_pemohon ?? 'P', 0, 2)) }}
@@ -477,7 +477,7 @@
                         </div>
                     @else
                         <!-- Bubble Kanan: Balasan Petugas Helpdesk (Hijau WhatsApp) -->
-                        <div class="flex items-end justify-end gap-2 ml-auto max-w-xl">
+                        <div id="msg-{{ $log->id }}" class="flex items-end justify-end gap-2 ml-auto max-w-xl">
                             <div
                                 class="bg-whatsapp-bubble rounded-2xl rounded-br-sm p-3.5 shadow-xs border border-emerald-200/80 text-slate-900 text-sm">
                                 <div class="flex items-center justify-between gap-4 mb-1">
@@ -758,6 +758,171 @@
                 closeLightbox();
             }
         });
+
+        // ==========================================
+        // SMART POLLING: LIVE CHAT WHATSAPP
+        // ==========================================
+        const liveChatUrl = @json($liveRoute ?? null);
+        let lastMessageId = {{ $initialLastMessageId ?? ($ticket->waLogs->max('id') ?? 0) }};
+        let chatPollingInterval = 2000; // 2 detik saat aktif
+        let chatPollingTimer = null;
+        const applicantName = @json($ticket->nama_pemohon ?? 'Pemohon');
+        const applicantInitial = @json(strtoupper(substr($ticket->nama_pemohon ?? 'P', 0, 2)));
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function appendChatBubble(msg) {
+            const container = document.getElementById('chatTimeline');
+            if (!container) return;
+
+            // Hapus placeholder kosong jika ada
+            const emptyPlaceholder = container.querySelector('.text-center.py-4');
+            if (emptyPlaceholder) {
+                emptyPlaceholder.remove();
+            }
+
+            if (document.getElementById(`msg-${msg.id}`)) {
+                return;
+            }
+
+            const wrapper = document.createElement('div');
+            wrapper.id = `msg-${msg.id}`;
+
+            if (msg.sender_type === 'pemohon') {
+                wrapper.className = 'flex items-end gap-2 max-w-xl transition-all duration-300';
+                let photoHtml = '';
+                if (msg.has_photo && msg.photo_url) {
+                    photoHtml = `
+                        <div class="mb-2 overflow-hidden rounded-xl border border-slate-200 bg-slate-100 max-w-xs cursor-pointer group relative"
+                            onclick="openLightbox('${msg.photo_url}', '${msg.photo_url}')">
+                            <img src="${msg.photo_url}" alt="Foto Lampiran"
+                                class="w-full max-h-56 object-cover rounded-xl hover:scale-105 transition-transform duration-200">
+                            <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs gap-1">
+                                <i class="fa-solid fa-expand"></i>
+                                <span>Lihat Penuh</span>
+                            </div>
+                        </div>
+                    `;
+                }
+                let textHtml = msg.message ? `<p class="leading-relaxed whitespace-pre-line">${escapeHtml(msg.message)}</p>` : '';
+                wrapper.innerHTML = `
+                    <div class="w-7 h-7 rounded-full bg-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0 mb-1">
+                        ${applicantInitial}
+                    </div>
+                    <div class="bg-white rounded-2xl rounded-bl-sm p-3.5 shadow-xs border border-slate-200/70 text-slate-800 text-sm">
+                        <div class="flex items-center justify-between gap-4 mb-1">
+                            <span class="text-[11px] font-bold text-navy-900">${applicantName}</span>
+                        </div>
+                        ${photoHtml}
+                        ${textHtml}
+                        <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-slate-400 font-mono">
+                            <span>${msg.time}</span>
+                            <i class="fa-solid fa-check text-slate-400"></i>
+                        </div>
+                    </div>
+                `;
+            } else {
+                wrapper.className = 'flex items-end justify-end gap-2 ml-auto max-w-xl transition-all duration-300';
+                let photoHtml = '';
+                if (msg.has_photo && msg.photo_url) {
+                    photoHtml = `
+                        <div class="mb-2 overflow-hidden rounded-xl border border-emerald-300 bg-emerald-50 max-w-xs cursor-pointer group relative"
+                            onclick="openLightbox('${msg.photo_url}', '${msg.photo_url}')">
+                            <img src="${msg.photo_url}" alt="Foto Lampiran"
+                                class="w-full max-h-56 object-cover rounded-xl hover:scale-105 transition-transform duration-200">
+                            <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs gap-1">
+                                <i class="fa-solid fa-expand"></i>
+                                <span>Lihat Penuh</span>
+                            </div>
+                        </div>
+                    `;
+                }
+                let textHtml = msg.message ? `<p class="leading-relaxed whitespace-pre-line">${escapeHtml(msg.message)}</p>` : '';
+                wrapper.innerHTML = `
+                    <div class="bg-whatsapp-bubble rounded-2xl rounded-br-sm p-3.5 shadow-xs border border-emerald-200/80 text-slate-900 text-sm">
+                        <div class="flex items-center justify-between gap-4 mb-1">
+                            <span class="text-[11px] font-bold text-emerald-900">Anda (Petugas Helpdesk)</span>
+                        </div>
+                        ${photoHtml}
+                        ${textHtml}
+                        <div class="flex items-center justify-end gap-1 mt-1 text-[10px] text-slate-500 font-mono">
+                            <span>${msg.time}</span>
+                            <i class="fa-solid fa-check-double text-blue-500"></i>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.appendChild(wrapper);
+        }
+
+        function handleAutoScroll() {
+            const container = document.getElementById('chatTimeline');
+            if (!container) return;
+            const isNearBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 180;
+            if (isNearBottom) {
+                container.scrollTop = container.scrollHeight;
+            }
+        }
+
+        function pollLiveMessages() {
+            if (!liveChatUrl) return;
+
+            fetch(`${liveChatUrl}?after_id=${lastMessageId}`, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Network error');
+                return res.json();
+            })
+            .then(data => {
+                if (data.messages && data.messages.length > 0) {
+                    data.messages.forEach(msg => {
+                        appendChatBubble(msg);
+                        lastMessageId = Math.max(lastMessageId, msg.id);
+                    });
+                    handleAutoScroll();
+                }
+
+                if (data.ticket_status && data.ticket_status === 'selesai') {
+                    const sendBtn = document.querySelector('button[type="submit"]');
+                    const msgInput = document.getElementById('messageInput');
+                    if (msgInput && !msgInput.disabled) {
+                        msgInput.disabled = true;
+                        msgInput.placeholder = 'Tiket ini telah diselesaikan. Percakapan ditutup.';
+                        if (sendBtn) sendBtn.disabled = true;
+                    }
+                }
+            })
+            .catch(err => {
+                // Silent catch jika offline
+            })
+            .finally(() => {
+                chatPollingTimer = setTimeout(pollLiveMessages, chatPollingInterval);
+            });
+        }
+
+        if (liveChatUrl) {
+            chatPollingTimer = setTimeout(pollLiveMessages, chatPollingInterval);
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) {
+                    chatPollingInterval = 10000;
+                } else {
+                    chatPollingInterval = 2000;
+                    clearTimeout(chatPollingTimer);
+                    pollLiveMessages();
+                }
+            });
+        }
     </script>
 </body>
 
