@@ -35,12 +35,15 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/reports', [\App\Http\Controllers\Admin\ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/export', [\App\Http\Controllers\Admin\ReportController::class, 'export'])->name('reports.export');
         Route::get('/reports/print', [\App\Http\Controllers\Admin\ReportController::class, 'printReport'])->name('reports.print');
+        Route::get('/check-updates', [AdminController::class, 'checkUpdates'])->name('check-updates');
     });
 
     // Front Desk Routes
     Route::prefix('frontdesk')->name('frontdesk.')->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'index'])->name('dashboard');
         Route::get('/', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'index'])->name('index');
+        Route::get('/check-updates', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'checkUpdates'])->name('check-updates');
+        Route::get('/monitoring/check-updates', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'checkMonitoringUpdates'])->name('monitoring.check-updates');
         Route::post('/tickets/{ticket}/ambil', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'ambilTiket'])->name('tickets.ambil');
         Route::post('/tickets/{ticket}/distribusi', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'distribusi'])->name('tickets.distribusi');
         Route::post('/tickets/{ticket}/ubah-layanan', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'ubahLayanan'])->name('tickets.ubah-layanan');
@@ -50,6 +53,7 @@ Route::middleware(['auth'])->group(function () {
         Route::get('/monitoring', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'monitoring'])->name('monitoring');
         Route::post('/tickets/{ticket}/tarik', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'tarikTiket'])->name('tickets.tarik');
         Route::get('/tickets/{ticket}/chat', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'chat'])->name('tickets.chat');
+        Route::get('/tickets/{ticket}/live-messages', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'liveMessages'])->name('tickets.live-messages');
         Route::post('/tickets/{ticket}/chat', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'kirimPesan'])->name('tickets.chat.send');
         Route::get('/tickets/{ticket}/lampiran/{lampiran}/download', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'downloadLampiran'])->name('tickets.lampiran.download');
     });
@@ -57,11 +61,13 @@ Route::middleware(['auth'])->group(function () {
     // Staf Bidang Routes
     Route::prefix('staf')->name('staf.')->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Staf\StafController::class, 'dashboard'])->name('dashboard');
+        Route::get('/check-updates', [\App\Http\Controllers\Staf\StafController::class, 'checkUpdates'])->name('check-updates');
         Route::post('/tickets/{ticket}/ambil', [\App\Http\Controllers\Staf\StafController::class, 'ambilTiket'])->name('tickets.ambil');
         Route::get('/tiket-saya', [\App\Http\Controllers\Staf\StafController::class, 'tiketSaya'])->name('tiket-saya');
         Route::post('/tickets/{ticket}/disposisi', [\App\Http\Controllers\Staf\StafController::class, 'disposisi'])->name('tickets.disposisi');
         Route::post('/tickets/{ticket}/selesai', [\App\Http\Controllers\Staf\StafController::class, 'selesai'])->name('tickets.selesai');
         Route::get('/tickets/{ticket}/chat', [\App\Http\Controllers\Staf\StafController::class, 'chat'])->name('tickets.chat');
+        Route::get('/tickets/{ticket}/live-messages', [\App\Http\Controllers\Staf\StafController::class, 'liveMessages'])->name('tickets.live-messages');
         Route::post('/tickets/{ticket}/chat', [\App\Http\Controllers\Staf\StafController::class, 'kirimPesan'])->name('tickets.chat.send');
         Route::get('/tickets/{ticket}/lampiran/{lampiran}/download', [\App\Http\Controllers\Staf\StafController::class, 'downloadLampiran'])->name('tickets.lampiran.download');
     });
