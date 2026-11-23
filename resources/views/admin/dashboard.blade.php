@@ -41,7 +41,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">{{ $totalTickets }}</span>
+                        <span id="admin-kpi-total" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">{{ $totalTickets }}</span>
                     </div>
                 </a>
 
@@ -58,7 +58,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">{{ $totalOpen }}</span>
+                        <span id="admin-kpi-open" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">{{ $totalOpen }}</span>
                     </div>
                 </a>
 
@@ -75,7 +75,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">{{ $totalProgress }}</span>
+                        <span id="admin-kpi-progress" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">{{ $totalProgress }}</span>
                     </div>
                 </a>
 
@@ -92,7 +92,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">{{ $totalSelesai }}</span>
+                        <span id="admin-kpi-selesai" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">{{ $totalSelesai }}</span>
                     </div>
                 </a>
             </div>
@@ -191,7 +191,7 @@
                         </thead>
                         <tbody class="font-body-sm text-body-sm text-on-surface divide-y divide-outline-variant/20" id="ticket-table-body">
                             @forelse($tickets as $ticket)
-                                <tr class="hover:bg-primary/5 transition-colors ticket-row" data-service="{{ $ticket->id_layanan }}">
+                                <tr id="admin-row-{{ $ticket->id }}" class="hover:bg-primary/5 transition-colors ticket-row" data-service="{{ $ticket->id_layanan }}">
                                     <!-- 1. ID & Urgensi -->
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         <div class="flex flex-col">
@@ -310,13 +310,12 @@
         document.addEventListener('DOMContentLoaded', function () {
             const layananFilter = document.getElementById('layanan-dropdown-filter') || document.getElementById('category-dropdown-filter');
             const searchInput = document.getElementById('ticket-search');
-            const rows = document.querySelectorAll('.ticket-row');
 
             function filterRows() {
                 const selectedLayanan = layananFilter ? layananFilter.value : 'all';
                 const searchQuery = searchInput ? searchInput.value.toLowerCase().trim() : '';
 
-                rows.forEach(row => {
+                document.querySelectorAll('.ticket-row').forEach(row => {
                     const rowService = row.getAttribute('data-service');
                     const matchesLayanan = (selectedLayanan === 'all' || rowService === selectedLayanan);
                     const rowText = row.innerText.toLowerCase();
@@ -333,6 +332,176 @@
             if (searchInput) {
                 searchInput.addEventListener('input', filterRows);
             }
+
+            // Smart Polling Admin Dashboard (10s aktif / 30s background) — Strictly Read-Only
+            (function() {
+                let highestTicketId = {{ $tickets->max('id') ?? 0 }};
+                let pollTimer = null;
+
+                function getPollInterval() {
+                    return document.hidden ? 30000 : 10000;
+                }
+
+                function showToast(message) {
+                    let container = document.getElementById('live-toast-container');
+                    if (!container) {
+                        container = document.createElement('div');
+                        container.id = 'live-toast-container';
+                        container.className = 'fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none';
+                        document.body.appendChild(container);
+                    }
+
+                    const toast = document.createElement('div');
+                    toast.className = 'p-4 rounded-xl shadow-lg border text-sm flex items-center gap-3 transform transition-all duration-300 translate-y-4 opacity-0 pointer-events-auto bg-slate-900/90 text-white border-slate-700';
+                    toast.innerHTML = `
+                        <span class="material-symbols-outlined text-[20px] text-blue-400">
+                            monitoring
+                        </span>
+                        <span class="flex-1 font-medium">${message}</span>
+                    `;
+                    container.appendChild(toast);
+
+                    setTimeout(() => toast.classList.remove('translate-y-4', 'opacity-0'), 10);
+                    setTimeout(() => {
+                        toast.classList.add('translate-y-4', 'opacity-0');
+                        setTimeout(() => toast.remove(), 300);
+                    }, 4000);
+                }
+
+                function pollAdminDashboard() {
+                    clearTimeout(pollTimer);
+                    fetch(`{{ route('admin.check-updates') }}?last_ticket_id=${highestTicketId}`, {
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'application/json'
+                        }
+                    })
+                    .then(res => {
+                        if (!res.ok) throw new Error('Polling failed');
+                        return res.json();
+                    })
+                    .then(data => {
+                        if (data.counts) {
+                            const totalEl = document.getElementById('admin-kpi-total');
+                            const openEl = document.getElementById('admin-kpi-open');
+                            const progressEl = document.getElementById('admin-kpi-progress');
+                            const selesaiEl = document.getElementById('admin-kpi-selesai');
+
+                            if (totalEl && data.counts.totalTickets !== undefined) totalEl.innerText = data.counts.totalTickets;
+                            if (openEl && data.counts.totalOpen !== undefined) openEl.innerText = data.counts.totalOpen;
+                            if (progressEl && data.counts.totalProgress !== undefined) progressEl.innerText = data.counts.totalProgress;
+                            if (selesaiEl && data.counts.totalSelesai !== undefined) selesaiEl.innerText = data.counts.totalSelesai;
+                        }
+
+                        if (data.has_new && data.new_tickets && data.new_tickets.length > 0) {
+                            showToast(`${data.new_tickets.length} tiket baru terdeteksi di sistem.`);
+
+                            const tbody = document.getElementById('ticket-table-body');
+                            if (tbody) {
+                                data.new_tickets.forEach(ticket => {
+                                    if (document.getElementById('admin-row-' + ticket.id)) return;
+                                    if (ticket.id > highestTicketId) highestTicketId = ticket.id;
+
+                                    const tr = document.createElement('tr');
+                                    tr.id = 'admin-row-' + ticket.id;
+                                    tr.className = 'hover:bg-primary/5 transition-colors ticket-row bg-blue-50/20';
+                                    tr.setAttribute('data-service', ticket.id_layanan || '');
+
+                                    let staffHtml = '';
+                                    if (ticket.staff_name) {
+                                        staffHtml = `
+                                            <div class="flex items-center gap-2.5">
+                                                <div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-sm font-bold text-xs shrink-0 shadow-xs">
+                                                    ${ticket.staff_initials}
+                                                </div>
+                                                <div class="flex flex-col min-w-0">
+                                                    <span class="font-medium text-on-surface leading-tight truncate">${ticket.staff_name}</span>
+                                                    <span class="text-[11px] text-on-surface-variant mt-0.5">${ticket.staff_bidang}</span>
+                                                </div>
+                                            </div>
+                                        `;
+                                    } else {
+                                        staffHtml = `
+                                            <div class="flex items-center gap-2.5">
+                                                <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center font-label-sm font-bold text-xs shrink-0">
+                                                    --
+                                                </div>
+                                                <div class="flex flex-col">
+                                                    <span class="font-medium text-on-surface-variant leading-tight italic">Unassigned</span>
+                                                    <span class="text-[11px] text-amber-700 font-semibold mt-0.5">Antrean Masuk</span>
+                                                </div>
+                                            </div>
+                                        `;
+                                    }
+
+                                    let statusHtml = '';
+                                    if (ticket.status === 'open') {
+                                        statusHtml = `
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open
+                                            </span>
+                                        `;
+                                    } else if (ticket.status === 'progress') {
+                                        statusHtml = `
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> In Progress
+                                            </span>
+                                        `;
+                                    } else {
+                                        statusHtml = `
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai
+                                            </span>
+                                        `;
+                                    }
+
+                                    tr.innerHTML = `
+                                        <td class="py-4 px-5 whitespace-nowrap">
+                                            <div class="flex flex-col">
+                                                <span class="font-bold text-primary font-body-md">#${ticket.id}</span>
+                                                <span class="text-xs text-on-surface-variant mt-0.5">${ticket.created_at_formatted}</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 px-5 max-w-sm">
+                                            <div class="font-medium text-on-surface line-clamp-2" title="${ticket.keluhan}">
+                                                ${ticket.keluhan}
+                                            </div>
+                                            <div class="font-label-sm text-xs text-on-surface-variant mt-1.5 flex items-center gap-1.5 flex-wrap">
+                                                <span class="material-symbols-outlined text-[14px]">person</span>
+                                                <span class="font-semibold text-on-surface">${ticket.nama_pemohon}</span>
+                                                ${ticket.nomor_wa ? `<span>• ${ticket.nomor_wa}</span>` : ''}
+                                                <span>• ${ticket.created_at_diff}</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 px-5 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
+                                                ${ticket.nama_layanan}
+                                            </span>
+                                        </td>
+                                        <td class="py-4 px-5 whitespace-nowrap">${staffHtml}</td>
+                                        <td class="py-4 px-5 whitespace-nowrap">${statusHtml}</td>
+                                    `;
+
+                                    tbody.prepend(tr);
+                                });
+                                filterRows();
+                            }
+                        }
+                    })
+                    .catch(() => {})
+                    .finally(() => {
+                        pollTimer = setTimeout(pollAdminDashboard, getPollInterval());
+                    });
+                }
+
+                document.addEventListener('visibilitychange', function() {
+                    if (!document.hidden) {
+                        pollAdminDashboard();
+                    }
+                });
+
+                pollTimer = setTimeout(pollAdminDashboard, getPollInterval());
+            })();
         });
     </script>
 @endsection
