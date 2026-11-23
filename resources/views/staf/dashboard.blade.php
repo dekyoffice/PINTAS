@@ -36,7 +36,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
+                        <span id="staf-kpi-total" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
                             {{ $statTotal }}
                         </span>
                     </div>
@@ -55,7 +55,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold leading-none text-on-surface">
+                        <span id="staf-kpi-open" class="font-headline-lg text-3xl font-bold leading-none text-on-surface">
                             {{ $statOpen }}
                         </span>
                     </div>
@@ -74,7 +74,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold leading-none text-on-surface">
+                        <span id="staf-kpi-claimed" class="font-headline-lg text-3xl font-bold leading-none text-on-surface">
                             {{ $statClaimed }}
                         </span>
                     </div>
@@ -138,9 +138,9 @@
                                 <th class="py-3.5 px-5 text-right font-semibold">AKSI</th>
                             </tr>
                         </thead>
-                        <tbody class="font-body-sm text-body-sm text-on-surface divide-y divide-outline-variant/20">
+                        <tbody id="staf-ticket-table-body" class="font-body-sm text-body-sm text-on-surface divide-y divide-outline-variant/20">
                             @forelse($tickets as $ticket)
-                                <tr onclick="window.location='{{ route('staf.tickets.chat', $ticket->id) }}'"
+                                <tr id="staf-row-{{ $ticket->id }}" onclick="window.location='{{ route('staf.tickets.chat', $ticket->id) }}'"
                                     class="hover:bg-primary/5 hover:border-l-primary cursor-pointer group">
                                     <td class="py-4 px-5 whitespace-nowrap font-bold text-primary">
                                         #{{ $ticket->id }}
@@ -309,5 +309,152 @@
         // Close modals on backdrop click
         document.getElementById('distribusiModal')?.addEventListener('click', function (e) { if (e.target === this) closeDistribusiModal(); });
         document.getElementById('layananModal')?.addEventListener('click', function (e) { if (e.target === this) closeLayananModal(); });
+
+        // Smart Polling Staf Dashboard Antrean
+        (function() {
+            let highestTicketId = {{ $tickets->max('id') ?? 0 }};
+            const csrfToken = '{{ csrf_token() }}';
+            const isFiltering = {{ !empty($search) || !empty($layananId) ? 'true' : 'false' }};
+            let pollTimer = null;
+
+            function getPollInterval() {
+                return document.hidden ? 10000 : 4000;
+            }
+
+            function showToast(message, type = 'info') {
+                let container = document.getElementById('live-toast-container');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'live-toast-container';
+                    container.className = 'fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none';
+                    document.body.appendChild(container);
+                }
+
+                const toast = document.createElement('div');
+                const isSuccess = (type === 'success');
+                toast.className = `p-4 rounded-xl shadow-lg border text-sm flex items-center gap-3 transform transition-all duration-300 translate-y-4 opacity-0 pointer-events-auto ${
+                    isSuccess ? 'bg-emerald-900/90 text-white border-emerald-700' : 'bg-slate-900/90 text-white border-slate-700'
+                }`;
+                toast.innerHTML = `
+                    <span class="material-symbols-outlined text-[20px] ${isSuccess ? 'text-emerald-400' : 'text-blue-400'}">
+                        ${isSuccess ? 'assignment_ind' : 'info'}
+                    </span>
+                    <span class="flex-1 font-medium">${message}</span>
+                `;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.classList.remove('translate-y-4', 'opacity-0');
+                }, 10);
+
+                setTimeout(() => {
+                    toast.classList.add('translate-y-4', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 4000);
+            }
+
+            function pollStafDashboard() {
+                clearTimeout(pollTimer);
+                fetch(`{{ route('staf.check-updates') }}?last_ticket_id=${highestTicketId}`, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('Polling failed');
+                    return res.json();
+                })
+                .then(data => {
+                    if (data.counts) {
+                        const totalEl = document.getElementById('staf-kpi-total');
+                        const openEl = document.getElementById('staf-kpi-open');
+                        const claimedEl = document.getElementById('staf-kpi-claimed');
+
+                        if (totalEl && data.counts.total !== undefined) totalEl.innerText = data.counts.total;
+                        if (openEl && data.counts.open !== undefined) openEl.innerText = data.counts.open;
+                        if (claimedEl && data.counts.claimed !== undefined) claimedEl.innerText = data.counts.claimed;
+
+                        const unreadBadge = document.getElementById('unread-notif-badge');
+                        if (unreadBadge && data.counts.unread_notif !== undefined) {
+                            if (data.counts.unread_notif > 0) {
+                                unreadBadge.innerText = data.counts.unread_notif;
+                                unreadBadge.style.display = 'flex';
+                            } else {
+                                unreadBadge.style.display = 'none';
+                            }
+                        }
+                    }
+
+                    if (data.has_new_assigned) {
+                        showToast('Ada tiket baru yang ditugaskan kepada Anda!', 'success');
+                    }
+
+                    if (data.has_new && data.new_tickets && data.new_tickets.length > 0) {
+                        showToast(`${data.new_tickets.length} tiket baru masuk ke antrean umum.`);
+
+                        if (!isFiltering) {
+                            const tbody = document.getElementById('staf-ticket-table-body');
+                            if (tbody) {
+                                data.new_tickets.forEach(ticket => {
+                                    if (document.getElementById('staf-row-' + ticket.id)) return;
+                                    if (ticket.id > highestTicketId) highestTicketId = ticket.id;
+
+                                    const tr = document.createElement('tr');
+                                    tr.id = 'staf-row-' + ticket.id;
+                                    tr.className = 'hover:bg-primary/5 hover:border-l-primary cursor-pointer group bg-blue-50/30 transition-all duration-300';
+                                    tr.onclick = () => window.location = ticket.chat_url;
+                                    tr.innerHTML = `
+                                        <td class="py-4 px-5 whitespace-nowrap font-bold text-primary">#${ticket.id}</td>
+                                        <td class="py-4 px-5 whitespace-nowrap text-on-surface">
+                                            <div class="flex flex-col">
+                                                <span class="font-medium">${ticket.nama_pemohon}</span>
+                                                <span class="text-xs text-on-surface-variant">${ticket.nomor_wa}</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 px-5 text-on-surface max-w-xs truncate" title="${ticket.keluhan}">${ticket.keluhan}</td>
+                                        <td class="py-4 px-5 whitespace-nowrap">
+                                            <span class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">${ticket.layanan}</span>
+                                        </td>
+                                        <td class="py-4 px-5 whitespace-nowrap">
+                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                                <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open
+                                            </span>
+                                        </td>
+                                        <td class="py-4 px-5 whitespace-nowrap text-on-surface-variant text-xs">${ticket.created_at_human}</td>
+                                        <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                                            <form action="${ticket.ambil_url}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mengambil tiket #${ticket.id} ini?');" class="inline">
+                                                <input type="hidden" name="_token" value="${csrfToken}">
+                                                <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-medium rounded-lg shadow-sm transition-colors" title="Ambil Tiket">
+                                                    <span class="material-symbols-outlined text-[16px]">touch_app</span>
+                                                    <span>Ambil Tiket</span>
+                                                </button>
+                                                <button type="button" onclick="openLayananModal(${ticket.id}, '${ticket.id_layanan || ''}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-outline-variant/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-medium rounded-lg shadow-xs transition-colors" title="Ubah Layanan">
+                                                    <span class="material-symbols-outlined text-[16px]">label</span>
+                                                    <span class="hidden sm:inline">Ubah Layanan</span>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    `;
+                                    tbody.prepend(tr);
+                                });
+                            }
+                        }
+                    }
+                })
+                .catch(() => {})
+                .finally(() => {
+                    pollTimer = setTimeout(pollStafDashboard, getPollInterval());
+                });
+            }
+
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) {
+                    pollStafDashboard();
+                }
+            });
+
+            pollTimer = setTimeout(pollStafDashboard, getPollInterval());
+        })();
     </script>
 @endsection
