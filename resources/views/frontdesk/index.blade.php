@@ -36,7 +36,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
+                        <span id="kpi-stat-total" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
                             {{ $statTotal }}
                         </span>
                     </div>
@@ -55,7 +55,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold leading-none text-on-surface">
+                        <span id="kpi-stat-open" class="font-headline-lg text-3xl font-bold leading-none text-on-surface">
                             {{ $statOpen }}
                         </span>
                     </div>
@@ -74,7 +74,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold leading-none text-on-surface">
+                        <span id="kpi-stat-progress" class="font-headline-lg text-3xl font-bold leading-none text-on-surface">
                             {{ $statClaimedFrontDesk }}
                         </span>
                     </div>
@@ -139,7 +139,7 @@
                                 <th class="py-3.5 px-5 text-right font-semibold">AKSI</th>
                             </tr>
                         </thead>
-                        <tbody class="font-body-sm text-body-sm text-on-surface divide-y divide-outline-variant/20">
+                        <tbody id="frontdesk-ticket-table-body" class="font-body-sm text-body-sm text-on-surface divide-y divide-outline-variant/20">
                             @forelse($tickets as $ticket)
                                 <tr onclick="window.location='{{ route('frontdesk.tickets.chat', $ticket->id) }}'"
                                     class="hover:bg-primary/5 hover:border-l-primary cursor-pointer group">
@@ -397,5 +397,80 @@
         // Close modals on backdrop click
         document.getElementById('distribusiModal')?.addEventListener('click', function (e) { if (e.target === this) closeDistribusiModal(); });
         document.getElementById('layananModal')?.addEventListener('click', function (e) { if (e.target === this) closeLayananModal(); });
+
+        // ==========================================
+        // SMART POLLING: DASHBOARD UMUM FRONT DESK
+        // ==========================================
+        const frontdeskUpdateUrl = @json(route('frontdesk.check-updates'));
+        let lastFrontdeskTicketId = {{ $tickets->first()->id ?? 0 }};
+        let frontdeskPollingInterval = 4000; // 4 detik saat tab aktif
+        let frontdeskTimer = null;
+
+        function updateKpiText(elementId, value) {
+            const el = document.getElementById(elementId);
+            if (el && value !== undefined && el.textContent.trim() !== String(value)) {
+                el.textContent = value;
+                el.classList.add('transition-transform', 'scale-110');
+                setTimeout(() => el.classList.remove('scale-110'), 300);
+            }
+        }
+
+        function pollFrontdeskDashboard() {
+            if (!frontdeskUpdateUrl) return;
+
+            fetch(`${frontdeskUpdateUrl}?last_ticket_id=${lastFrontdeskTicketId}`, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Network error');
+                return res.json();
+            })
+            .then(data => {
+                if (data.counts) {
+                    updateKpiText('kpi-stat-total', data.counts.total_today);
+                    updateKpiText('kpi-stat-open', data.counts.open);
+                    updateKpiText('kpi-stat-progress', data.counts.progress);
+                }
+
+                if (data.has_new && data.new_count > 0) {
+                    let toast = document.getElementById('newTicketToast');
+                    if (!toast) {
+                        toast = document.createElement('div');
+                        toast.id = 'newTicketToast';
+                        toast.className = 'fixed bottom-6 right-6 z-50 bg-primary text-on-primary px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 cursor-pointer hover:bg-primary/90 transition-all';
+                        toast.onclick = () => window.location.reload();
+                        document.body.appendChild(toast);
+                    }
+                    toast.innerHTML = `
+                        <span class="material-symbols-outlined text-[20px]">mark_email_unread</span>
+                        <span class="text-xs font-semibold">${data.new_count} Tiket Baru Masuk dari WhatsApp! Klik untuk muat ulang.</span>
+                    `;
+                    toast.classList.remove('hidden');
+                }
+            })
+            .catch(err => {
+                // Silent catch jika koneksi terputus sesaat
+            })
+            .finally(() => {
+                frontdeskTimer = setTimeout(pollFrontdeskDashboard, frontdeskPollingInterval);
+            });
+        }
+
+        if (frontdeskUpdateUrl) {
+            frontdeskTimer = setTimeout(pollFrontdeskDashboard, frontdeskPollingInterval);
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) {
+                    frontdeskPollingInterval = 10000; // 10 detik saat tab di latar belakang
+                } else {
+                    frontdeskPollingInterval = 4000;  // 4 detik saat tab aktif kembali
+                    clearTimeout(frontdeskTimer);
+                    pollFrontdeskDashboard();
+                }
+            });
+        }
     </script>
 @endsection
