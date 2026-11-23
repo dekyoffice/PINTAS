@@ -352,6 +352,7 @@ class FrontdeskController extends Controller
         }
 
         $canChat = ($ticket->status === 'progress' && $ticket->user_id === Auth::id());
+        $initialLastMessageId = $ticket->waLogs->max('id') ?? 0;
 
         return view('tickets.chat', [
             'ticket' => $ticket,
@@ -361,9 +362,153 @@ class FrontdeskController extends Controller
             'backRoute' => $backRoute,
             'backLabel' => $backLabel,
             'sendRoute' => route('frontdesk.tickets.chat.send', $ticket->id),
+            'liveRoute' => route('frontdesk.tickets.live-messages', $ticket->id),
             'finishRoute' => route('frontdesk.tickets.selesai', $ticket->id),
             'userRole' => 'front_desk',
             'canChat' => $canChat,
+            'initialLastMessageId' => $initialLastMessageId,
+        ]);
+    }
+
+    /**
+     * Polling Pesan Live Chat WhatsApp (Front Desk)
+     */
+    public function liveMessages(Request $request, Ticket $ticket): \Illuminate\Http\JsonResponse
+    {
+        if ($request->user()->role === 'admin') {
+            return response()->json(['error' => 'Akses ditolak.'], 403);
+        }
+
+        $afterId = (int) ($request->query('after_id') ?? $request->query('last_message_id', 0));
+
+        $messages = $ticket->waLogs()
+            ->where('id', '>', $afterId)
+            ->orderBy('id', 'asc')
+            ->get()
+            ->map(function ($log) {
+                $hasPhoto = preg_match('/\[FOTO:(.*?)\]/', $log->message, $photoMatches);
+                $cleanMessage = trim(preg_replace('/\[FOTO:.*?\]/', '', $log->message));
+                $photoPath = $hasPhoto ? trim($photoMatches[1]) : null;
+                $photoUrl = $photoPath ? asset('storage/' . $photoPath) : null;
+
+                return [
+                    'id' => $log->id,
+                    'sender_type' => $log->sender_type,
+                    'message' => $cleanMessage,
+                    'has_photo' => (bool) $hasPhoto,
+                    'photo_url' => $photoUrl,
+                    'time' => $log->created_at ? $log->created_at->format('H:i') : '-',
+                    'is_me' => ($log->sender_type === 'pegawai'),
+                ];
+            });
+
+        return response()->json([
+            'ticket_status' => $ticket->status,
+            'messages' => $messages,
+        ]);
+    }
+
+    /**
+     * Polling Update untuk Dashboard Umum & Tiket Saya (Front Desk)
+     */
+    public function checkUpdates(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $user = $request->user();
+        $lastTicketId = (int) $request->query('last_ticket_id', 0);
+
+        $counts = [
+            'total_today' => Ticket::whereDate('created_at', today())->count(),
+            'open' => Ticket::where('status', 'open')->count(),
+            'progress' => Ticket::where('status', 'progress')->count(),
+            'selesai_today' => Ticket::where('status', 'selesai')->whereDate('updated_at', today())->count(),
+            'my_active' => Ticket::where('user_id', $user->id)->where('status', 'progress')->count(),
+            'my_completed_today' => Ticket::where('user_id', $user->id)->where('status', 'selesai')->whereDate('updated_at', today())->count(),
+        ];
+
+        $newTickets = Ticket::with(['layanan', 'user'])
+            ->where('id', '>', $lastTicketId)
+            ->where('status', 'open')
+            ->orderBy('id', 'desc')
+            ->get()
+            ->map(function ($t) {
+                return [
+                    'id' => $t->id,
+                    'nama_pemohon' => e($t->nama_pemohon),
+                    'nomor_wa' => $t->nomor_wa,
+                    'keluhan' => e($t->keluhan),
+                    'nama_layanan' => $t->layanan->nama_layanan ?? 'Umum',
+                    'id_layanan' => $t->id_layanan,
+                    'status' => $t->status,
+                    'created_at_formatted' => $t->created_at ? $t->created_at->format('d M Y, H:i') : '-',
+                    'time_diff' => $t->created_at ? $t->created_at->diffForHumans() : '-',
+                    'chat_url' => route('frontdesk.tickets.chat', $t->id),
+                ];
+            });
+
+        return response()->json([
+            'counts' => $counts,
+            'has_new' => $newTickets->isNotEmpty(),
+            'new_count' => $newTickets->count(),
+            'new_tickets' => $newTickets,
+        ]);
+    }
+
+    /**
+     * Polling Update untuk Monitoring Staf Bidang (Front Desk)
+     */
+    public function checkMonitoringUpdates(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $bidangFilter = $request->query('bidang');
+
+        $statTiketDiTanganStaf = Ticket::where('status', 'progress')
+            ->whereHas('user', fn($q) => $q->where('role', 'staf_bidang'))
+            ->count();
+
+        $statMendekatiBatasSla = Ticket::where('status', 'progress')
+            ->whereHas('user', fn($q) => $q->where('role', 'staf_bidang'))
+            ->where('assigned_at', '<=', now()->subHours(2))
+            ->get()
+            ->filter(fn($t) => SlaService::isPastSla($t->assigned_at))
+            ->count();
+
+        $statDitarikHariIni = RiwayatTiket::whereIn('aksi', ['ditarik_manual', 'dialihkan'])
+            ->whereDate('created_at', today())
+            ->whereHas('user', fn($q) => $q->where('role', 'front_desk'))
+            ->count();
+
+        $query = Ticket::with(['layanan', 'user.bidangStaf'])
+            ->where('status', 'progress')
+            ->whereHas('user', fn($q) => $q->where('role', 'staf_bidang'));
+
+        if ($bidangFilter) {
+            $query->whereHas('user', fn($q) => $q->where('bidang_id', $bidangFilter));
+        }
+
+        $activeTickets = $query->orderBy('assigned_at', 'asc')->get()->map(function ($ticket) {
+            $workingMinutes = SlaService::getWorkingMinutesElapsed($ticket->assigned_at);
+            return [
+                'id' => $ticket->id,
+                'staff_name' => $ticket->user->name ?? 'Tidak diketahui',
+                'staff_initial' => $ticket->user ? strtoupper(substr($ticket->user->name, 0, 2)) : 'ST',
+                'staff_bidang' => $ticket->user->bidangStaf->nama_bidang ?? 'Staf Bidang',
+                'nama_pemohon' => $ticket->nama_pemohon,
+                'nomor_wa' => $ticket->nomor_wa,
+                'keluhan' => e($ticket->keluhan),
+                'nama_layanan' => $ticket->layanan->nama_layanan ?? 'Umum',
+                'working_hours' => round($workingMinutes / 60, 1),
+                'is_approaching_sla' => $workingMinutes >= 120,
+                'assigned_at_diff' => $ticket->assigned_at ? $ticket->assigned_at->diffForHumans() : '-',
+                'chat_url' => route('frontdesk.tickets.chat', $ticket->id),
+            ];
+        });
+
+        return response()->json([
+            'counts' => [
+                'statTiketDiTanganStaf' => $statTiketDiTanganStaf,
+                'statMendekatiBatasSla' => $statMendekatiBatasSla,
+                'statDitarikHariIni' => $statDitarikHariIni,
+            ],
+            'active_tickets' => $activeTickets,
         ]);
     }
 
