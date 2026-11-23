@@ -37,7 +37,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
+                        <span id="kpi-di-tangan-staf" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
                             {{ $statTiketDiTanganStaf }}
                         </span>
                     </div>
@@ -56,7 +56,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold leading-none text-red-600">
+                        <span id="kpi-mendekati-sla" class="font-headline-lg text-3xl font-bold leading-none text-red-600">
                             {{ $statMendekatiBatasSla }}
                         </span>
                     </div>
@@ -75,7 +75,7 @@
                         </div>
                     </div>
                     <div class="mt-4 flex items-baseline">
-                        <span class="font-headline-lg text-3xl font-bold leading-none text-on-surface">
+                        <span id="kpi-ditarik-hari-ini" class="font-headline-lg text-3xl font-bold leading-none text-on-surface">
                             {{ $statDitarikHariIni }}
                         </span>
                     </div>
@@ -140,14 +140,14 @@
                                 <th class="py-3.5 px-5 text-right font-semibold">AKSI</th>
                             </tr>
                         </thead>
-                        <tbody class="font-body-sm text-body-sm text-on-surface divide-y divide-outline-variant/20">
+                        <tbody id="monitoring-ticket-table-body" class="font-body-sm text-body-sm text-on-surface divide-y divide-outline-variant/20">
                             @forelse($ticketsMonitoring as $ticket)
                                 @php
                                     $workingMinutes = \App\Services\SlaService::getWorkingMinutesElapsed($ticket->assigned_at);
                                     $hoursHeld = round($workingMinutes / 60, 1);
                                     $isUrgent = $workingMinutes >= 120;
                                 @endphp
-                                <tr onclick="window.location='{{ route('frontdesk.tickets.chat', $ticket->id) }}'" class="hover:bg-primary/5 hover:border-l-4 hover:border-l-primary cursor-pointer transition-all group">
+                                <tr id="monitoring-row-{{ $ticket->id }}" data-ticket-id="{{ $ticket->id }}" onclick="window.location='{{ route('frontdesk.tickets.chat', $ticket->id) }}'" class="hover:bg-primary/5 hover:border-l-4 hover:border-l-primary cursor-pointer transition-all group">
                                     <td class="py-4 px-5 whitespace-nowrap font-bold text-primary">
                                         #{{ $ticket->id }}
                                     </td>
@@ -370,5 +370,175 @@
         document.getElementById('recallModal')?.addEventListener('click', function (e) {
             if (e.target === this) closeRecallModal();
         });
+
+        // ==========================================
+        // SMART POLLING: MONITORING STAF BIDANG
+        // ==========================================
+        const monitoringUpdateUrl = @json(route('frontdesk.monitoring.check-updates'));
+        const currentBidang = @json($bidangFilter ?? null);
+        let monitoringPollingInterval = 4000; // 4 detik saat aktif
+        let monitoringTimer = null;
+
+        function updateKpiText(elementId, value) {
+            const el = document.getElementById(elementId);
+            if (el && value !== undefined && el.textContent.trim() !== String(value)) {
+                el.textContent = value;
+                el.classList.add('transition-transform', 'scale-110');
+                setTimeout(() => el.classList.remove('scale-110'), 300);
+            }
+        }
+
+        function escapeMonitoringHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function pollMonitoring() {
+            if (!monitoringUpdateUrl) return;
+
+            let url = monitoringUpdateUrl;
+            if (currentBidang) {
+                url += `?bidang=${encodeURIComponent(currentBidang)}`;
+            }
+
+            fetch(url, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Network error');
+                return res.json();
+            })
+            .then(data => {
+                if (data.counts) {
+                    updateKpiText('kpi-di-tangan-staf', data.counts.statTiketDiTanganStaf);
+                    updateKpiText('kpi-mendekati-sla', data.counts.statMendekatiBatasSla);
+                    updateKpiText('kpi-ditarik-hari-ini', data.counts.statDitarikHariIni);
+                }
+
+                if (data.active_tickets) {
+                    const tbody = document.getElementById('monitoring-ticket-table-body');
+                    if (!tbody) return;
+
+                    const activeIds = new Set(data.active_tickets.map(t => String(t.id)));
+
+                    // 1. Hapus baris yang tiketnya sudah diselesaikan / ditarik (Auto-remove)
+                    const existingRows = tbody.querySelectorAll('tr[data-ticket-id]');
+                    existingRows.forEach(row => {
+                        const rowTicketId = row.getAttribute('data-ticket-id');
+                        if (!activeIds.has(rowTicketId)) {
+                            row.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                            setTimeout(() => row.remove(), 300);
+                        }
+                    });
+
+                    // 2. Tambahkan tiket yang baru diambil oleh staf bidang secara real-time
+                    data.active_tickets.forEach(ticket => {
+                        let existingRow = document.getElementById(`monitoring-row-${ticket.id}`);
+                        if (!existingRow) {
+                            // Hapus baris empty state jika ada
+                            const emptyRow = tbody.querySelector('td[colspan="6"]');
+                            if (emptyRow && emptyRow.parentElement) {
+                                emptyRow.parentElement.remove();
+                            }
+
+                            const newRow = document.createElement('tr');
+                            newRow.id = `monitoring-row-${ticket.id}`;
+                            newRow.setAttribute('data-ticket-id', ticket.id);
+                            newRow.onclick = () => window.location = ticket.chat_url;
+                            newRow.className = 'hover:bg-primary/5 hover:border-l-4 hover:border-l-primary cursor-pointer transition-all group animate-fade-in';
+
+                            const isUrgent = ticket.is_approaching_sla;
+                            const badgeClass = isUrgent ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-700 border border-amber-200';
+                            const dotClass = isUrgent ? 'bg-red-600 animate-ping' : 'bg-amber-500';
+                            const durasiTextClass = isUrgent ? 'text-red-600 font-semibold' : 'text-on-surface-variant';
+
+                            newRow.innerHTML = `
+                                <td class="py-4 px-5 whitespace-nowrap font-bold text-primary">
+                                    #${ticket.id}
+                                </td>
+                                <td class="py-4 px-5 whitespace-nowrap text-on-surface">
+                                    <div class="flex items-center gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-blue-100 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                                            ${escapeMonitoringHtml(ticket.staff_initial)}
+                                        </div>
+                                        <div class="flex flex-col min-w-0">
+                                            <span class="font-semibold text-on-surface truncate">${escapeMonitoringHtml(ticket.staff_name)}</span>
+                                            <span class="text-xs text-on-surface-variant truncate">${escapeMonitoringHtml(ticket.staff_bidang)}</span>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-5 text-on-surface max-w-xs">
+                                    <div class="flex flex-col">
+                                        <span class="font-medium text-on-surface">
+                                            ${escapeMonitoringHtml(ticket.nama_pemohon)}
+                                            <span class="text-xs text-on-surface-variant font-normal">• ${escapeMonitoringHtml(ticket.nomor_wa)}</span>
+                                        </span>
+                                        <span class="text-xs text-on-surface-variant truncate mt-0.5" title="${escapeMonitoringHtml(ticket.keluhan)}">
+                                            ${escapeMonitoringHtml(ticket.keluhan)}
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-5 whitespace-nowrap">
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
+                                        ${escapeMonitoringHtml(ticket.nama_layanan)}
+                                    </span>
+                                </td>
+                                <td class="py-4 px-5 whitespace-nowrap">
+                                    <div class="flex flex-col">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeClass}">
+                                            <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span>
+                                            In Progress
+                                        </span>
+                                        <span class="text-xs ${durasiTextClass} mt-0.5" title="Durasi pengerjaan staf aktif">
+                                            Kerja: ${ticket.working_hours} jam (${ticket.assigned_at_diff})
+                                        </span>
+                                    </div>
+                                </td>
+                                <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                                    <button type="button"
+                                        data-ticket-id="${ticket.id}"
+                                        data-staff-name="${escapeMonitoringHtml(ticket.staff_name)}"
+                                        data-issue="${escapeMonitoringHtml(ticket.keluhan)}"
+                                        data-dormancy="${ticket.working_hours} jam kerja (${ticket.assigned_at_diff})"
+                                        onclick="openRecallModal(this, event)"
+                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded-lg shadow-sm transition-colors cursor-pointer"
+                                        title="Tarik kembali ke Antrean Utama">
+                                        <span class="material-symbols-outlined text-[16px]">undo</span>
+                                        <span>Tarik Tiket</span>
+                                    </button>
+                                </td>
+                            `;
+
+                            tbody.insertBefore(newRow, tbody.firstChild);
+                        }
+                    });
+                }
+            })
+            .catch(err => {
+                // Silent catch jika offline
+            })
+            .finally(() => {
+                monitoringTimer = setTimeout(pollMonitoring, monitoringPollingInterval);
+            });
+        }
+
+        if (monitoringUpdateUrl) {
+            monitoringTimer = setTimeout(pollMonitoring, monitoringPollingInterval);
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) {
+                    monitoringPollingInterval = 10000;
+                } else {
+                    monitoringPollingInterval = 4000;
+                    clearTimeout(monitoringTimer);
+                    pollMonitoring();
+                }
+            });
+        }
     </script>
 @endsection
