@@ -32,7 +32,7 @@
                             TIKET AKTIF SAYA
                         </span>
                         <div class="flex items-baseline gap-2 mt-1">
-                            <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
+                            <span id="kpi-stat-active" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
                                 {{ $statActive }}
                             </span>
                             <span class="font-body-sm text-sm text-on-surface-variant font-medium">
@@ -55,7 +55,7 @@
                             SELESAI HARI INI
                         </span>
                         <div class="flex items-baseline gap-2 mt-1">
-                            <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
+                            <span id="kpi-stat-completed-today" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
                                 {{ $statCompletedToday }}
                             </span>
                             <span class="font-body-sm text-sm text-on-surface-variant font-medium">
@@ -222,4 +222,63 @@
             </div>
         </div>
     </div>
+
+    <script>
+        // ==========================================
+        // SMART POLLING: TIKET SAYA (FRONT DESK)
+        // ==========================================
+        const ruangKerjaUpdateUrl = @json(route('frontdesk.check-updates'));
+        let ruangKerjaInterval = 4000; // 4 detik saat tab aktif
+        let ruangKerjaTimer = null;
+
+        function updateKpiText(elementId, value) {
+            const el = document.getElementById(elementId);
+            if (el && value !== undefined && el.textContent.trim() !== String(value)) {
+                el.textContent = value;
+                el.classList.add('transition-transform', 'scale-110');
+                setTimeout(() => el.classList.remove('scale-110'), 300);
+            }
+        }
+
+        function pollRuangKerja() {
+            if (!ruangKerjaUpdateUrl) return;
+
+            fetch(ruangKerjaUpdateUrl, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                }
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Network error');
+                return res.json();
+            })
+            .then(data => {
+                if (data.counts) {
+                    updateKpiText('kpi-stat-active', data.counts.my_active);
+                    updateKpiText('kpi-stat-completed-today', data.counts.my_completed_today);
+                }
+            })
+            .catch(err => {
+                // Silent catch jika offline
+            })
+            .finally(() => {
+                ruangKerjaTimer = setTimeout(pollRuangKerja, ruangKerjaInterval);
+            });
+        }
+
+        if (ruangKerjaUpdateUrl) {
+            ruangKerjaTimer = setTimeout(pollRuangKerja, ruangKerjaInterval);
+
+            document.addEventListener('visibilitychange', function () {
+                if (document.hidden) {
+                    ruangKerjaInterval = 10000;
+                } else {
+                    ruangKerjaInterval = 4000;
+                    clearTimeout(ruangKerjaTimer);
+                    pollRuangKerja();
+                }
+            });
+        }
+    </script>
 @endsection
