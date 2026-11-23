@@ -306,4 +306,62 @@ class AdminController extends Controller
 
         return redirect()->route('admin.layanan.index')->with('success', 'Data layanan berhasil dihapus!');
     }
+
+    /**
+     * Polling Update untuk Dashboard Utama Admin (Murni Read-Only)
+     */
+    public function checkUpdates(Request $request): \Illuminate\Http\JsonResponse
+    {
+        if ($request->user()->role !== 'admin') {
+            return response()->json(['error' => 'Akses ditolak.'], 403);
+        }
+
+        $lastTicketId = (int) $request->query('last_ticket_id', 0);
+        $selectedStatus = $request->query('status', 'all');
+        $selectedLayanan = $request->query('layanan_id', 'all');
+
+        $counts = [
+            'totalTickets' => Ticket::count(),
+            'totalOpen' => Ticket::where('status', 'open')->count(),
+            'totalProgress' => Ticket::where('status', 'progress')->count(),
+            'totalSelesai' => Ticket::where('status', 'selesai')->count(),
+        ];
+
+        $query = Ticket::with(['layanan', 'user.bidangStaf'])
+            ->where('id', '>', $lastTicketId);
+
+        if ($selectedStatus !== 'all') {
+            $query->where('status', $selectedStatus);
+        }
+        if ($selectedLayanan !== 'all') {
+            $query->where('id_layanan', $selectedLayanan);
+        }
+
+        $newTickets = $query->orderBy('id', 'desc')->get()->map(function ($t) {
+            return [
+                'id' => $t->id,
+                'created_at_formatted' => $t->created_at ? $t->created_at->format('d M Y, H:i') : '-',
+                'created_at_diff' => $t->created_at ? $t->created_at->diffForHumans() : '-',
+                'time_ago' => $t->created_at ? $t->created_at->diffForHumans() : '-',
+                'keluhan' => e($t->keluhan),
+                'nama_pemohon' => e($t->nama_pemohon ?? 'Pemohon Umum'),
+                'nomor_wa' => $t->nomor_wa,
+                'nama_layanan' => $t->layanan->nama_layanan ?? 'Umum',
+                'id_layanan' => $t->id_layanan,
+                'staff_name' => $t->user ? e($t->user->name) : null,
+                'staf_name' => $t->user ? e($t->user->name) : null,
+                'staff_initials' => $t->user ? strtoupper(substr($t->user->name, 0, 2)) : '--',
+                'staf_initial' => $t->user ? strtoupper(substr($t->user->name, 0, 2)) : '--',
+                'staff_bidang' => $t->user ? ($t->user->bidangStaf->nama_bidang ?? ($t->user->role === 'front_desk' ? 'Front Desk' : 'Staf Bidang')) : 'Antrean Masuk',
+                'staf_bidang' => $t->user ? ($t->user->bidangStaf->nama_bidang ?? ($t->user->role === 'front_desk' ? 'Front Desk' : 'Staf Bidang')) : 'Antrean Masuk',
+                'status' => $t->status,
+            ];
+        });
+
+        return response()->json([
+            'counts' => $counts,
+            'has_new' => $newTickets->isNotEmpty(),
+            'new_tickets' => $newTickets,
+        ]);
+    }
 }
