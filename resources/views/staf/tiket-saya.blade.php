@@ -39,7 +39,7 @@
                             TIKET AKTIF SAYA
                         </span>
                         <div class="flex items-baseline gap-2 mt-1">
-                            <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
+                            <span id="staf-kpi-active" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
                                 {{ $statActive }}
                             </span>
                             <span class="font-body-sm text-sm text-on-surface-variant font-medium">
@@ -62,7 +62,7 @@
                             SELESAI HARI INI
                         </span>
                         <div class="flex items-baseline gap-2 mt-1">
-                            <span class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
+                            <span id="staf-kpi-completed-today" class="font-headline-lg text-3xl font-bold text-on-surface leading-none">
                                 {{ $statCompletedToday }}
                             </span>
                             <span class="font-body-sm text-sm text-on-surface-variant font-medium">
@@ -123,9 +123,9 @@
                                 <th class="py-3.5 px-5 text-right font-semibold">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="text-on-surface font-body-sm text-body-sm divide-y divide-outline-variant/20">
+                        <tbody id="staf-active-table-body" class="text-on-surface font-body-sm text-body-sm divide-y divide-outline-variant/20">
                             @forelse($myTickets as $ticket)
-                                <tr onclick="window.location='{{ route('staf.tickets.chat', $ticket->id) }}'"
+                                <tr id="staf-myticket-{{ $ticket->id }}" onclick="window.location='{{ route('staf.tickets.chat', $ticket->id) }}'"
                                     class="hover:bg-primary/5 hover:border-l-4 hover:border-l-primary cursor-pointer transition-all group">
                                     <td class="py-4 px-5 align-top">
                                         <div class="flex items-center gap-2">
@@ -298,4 +298,103 @@
             </div>
         </div>
     </div>
+
+    <script>
+        // Smart Polling Staf Tiket Saya
+        (function() {
+            let pollTimer = null;
+            let currentActiveCount = {{ $statActive }};
+
+            function getPollInterval() {
+                return document.hidden ? 10000 : 4000;
+            }
+
+            function showToast(message, type = 'info') {
+                let container = document.getElementById('live-toast-container');
+                if (!container) {
+                    container = document.createElement('div');
+                    container.id = 'live-toast-container';
+                    container.className = 'fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none';
+                    document.body.appendChild(container);
+                }
+
+                const toast = document.createElement('div');
+                toast.className = 'p-4 rounded-xl shadow-lg border text-sm flex items-center gap-3 transform transition-all duration-300 translate-y-4 opacity-0 pointer-events-auto bg-slate-900/90 text-white border-slate-700';
+                toast.innerHTML = `
+                    <span class="material-symbols-outlined text-[20px] text-emerald-400">
+                        assignment_ind
+                    </span>
+                    <span class="flex-1 font-medium">${message}</span>
+                `;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.classList.remove('translate-y-4', 'opacity-0');
+                }, 10);
+
+                setTimeout(() => {
+                    toast.classList.add('translate-y-4', 'opacity-0');
+                    setTimeout(() => toast.remove(), 300);
+                }, 4000);
+            }
+
+            function pollStafTiketSaya() {
+                clearTimeout(pollTimer);
+                fetch(`{{ route('staf.check-updates') }}`, {
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('Polling failed');
+                    return res.json();
+                })
+                .then(data => {
+                    if (data.counts) {
+                        const activeEl = document.getElementById('staf-kpi-active');
+                        const completedEl = document.getElementById('staf-kpi-completed-today');
+
+                        if (activeEl && data.counts.tugas_saya !== undefined) {
+                            if (data.counts.tugas_saya > currentActiveCount) {
+                                showToast('Ada tiket baru yang ditugaskan kepada Anda!');
+                            }
+                            currentActiveCount = data.counts.tugas_saya;
+                            activeEl.innerText = data.counts.tugas_saya;
+                        }
+
+                        if (completedEl && data.counts.selesai_saya !== undefined) {
+                            completedEl.innerText = data.counts.selesai_saya;
+                        }
+
+                        const unreadBadge = document.getElementById('unread-notif-badge');
+                        if (unreadBadge && data.counts.unread_notif !== undefined) {
+                            if (data.counts.unread_notif > 0) {
+                                unreadBadge.innerText = data.counts.unread_notif;
+                                unreadBadge.style.display = 'flex';
+                            } else {
+                                unreadBadge.style.display = 'none';
+                            }
+                        }
+                    }
+
+                    if (data.has_new_assigned) {
+                        showToast('Ada tiket baru yang ditugaskan kepada Anda!');
+                    }
+                })
+                .catch(() => {})
+                .finally(() => {
+                    pollTimer = setTimeout(pollStafTiketSaya, getPollInterval());
+                });
+            }
+
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) {
+                    pollStafTiketSaya();
+                }
+            });
+
+            pollTimer = setTimeout(pollStafTiketSaya, getPollInterval());
+        })();
+    </script>
 @endsection
