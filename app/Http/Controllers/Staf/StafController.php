@@ -235,6 +235,7 @@ class StafController extends Controller
         }
 
         $canChat = ($ticket->status === 'progress' && $ticket->user_id === Auth::id());
+        $initialLastMessageId = $ticket->waLogs->max('id') ?? 0;
 
         return view('tickets.chat', [
             'ticket' => $ticket,
@@ -244,9 +245,108 @@ class StafController extends Controller
             'backRoute' => $backRoute,
             'backLabel' => $backLabel,
             'sendRoute' => route('staf.tickets.chat.send', $ticket->id),
+            'liveRoute' => route('staf.tickets.live-messages', $ticket->id),
             'finishRoute' => route('staf.tickets.selesai', $ticket->id),
             'userRole' => 'staf_bidang',
             'canChat' => $canChat,
+            'initialLastMessageId' => $initialLastMessageId,
+        ]);
+    }
+
+    /**
+     * Polling Pesan Live Chat WhatsApp (Staf Bidang)
+     */
+    public function liveMessages(Request $request, Ticket $ticket): \Illuminate\Http\JsonResponse
+    {
+        if ($request->user()->role === 'admin') {
+            return response()->json(['error' => 'Akses ditolak.'], 403);
+        }
+
+        $afterId = (int) ($request->query('after_id') ?? $request->query('last_message_id', 0));
+
+        $messages = $ticket->waLogs()
+            ->where('id', '>', $afterId)
+            ->orderBy('id', 'asc')
+            ->get()
+            ->map(function ($log) {
+                $hasPhoto = preg_match('/\[FOTO:(.*?)\]/', $log->message, $photoMatches);
+                $cleanMessage = trim(preg_replace('/\[FOTO:.*?\]/', '', $log->message));
+                $photoPath = $hasPhoto ? trim($photoMatches[1]) : null;
+                $photoUrl = $photoPath ? asset('storage/' . $photoPath) : null;
+
+                return [
+                    'id' => $log->id,
+                    'sender_type' => $log->sender_type,
+                    'message' => $cleanMessage,
+                    'has_photo' => (bool) $hasPhoto,
+                    'photo_url' => $photoUrl,
+                    'time' => $log->created_at ? $log->created_at->format('H:i') : '-',
+                    'is_me' => ($log->sender_type === 'pegawai'),
+                ];
+            });
+
+        return response()->json([
+            'ticket_status' => $ticket->status,
+            'messages' => $messages,
+        ]);
+    }
+
+    /**
+     * Polling Update untuk Dashboard Antrean & Tiket Saya (Staf Bidang)
+     */
+    public function checkUpdates(Request $request): \Illuminate\Http\JsonResponse
+    {
+        $user = $request->user();
+        $lastTicketId = (int) $request->query('last_ticket_id', 0);
+
+        $counts = [
+            'total' => Ticket::count(),
+            'open' => Ticket::where('status', 'open')->count(),
+            'claimed' => Ticket::where('status', 'progress')->count(),
+            'antrean_bidang' => Ticket::where('status', 'open')->count(),
+            'tugas_saya' => Ticket::where('user_id', $user->id)
+                ->where('status', 'progress')
+                ->count(),
+            'selesai_saya' => Ticket::where('user_id', $user->id)
+                ->where('status', 'selesai')
+                ->whereDate('updated_at', today())
+                ->count(),
+            'unread_notif' => NotifikasiInternal::where('user_id', $user->id)
+                ->where('is_read', false)
+                ->count(),
+        ];
+
+        $newTickets = Ticket::with('layanan')
+            ->where('id', '>', $lastTicketId)
+            ->where('status', 'open')
+            ->latest()
+            ->get()
+            ->map(function ($ticket) {
+                return [
+                    'id' => $ticket->id,
+                    'nama_pemohon' => $ticket->nama_pemohon ?? 'Pemohon',
+                    'nomor_wa' => $ticket->nomor_wa ?? '-',
+                    'keluhan' => $ticket->keluhan,
+                    'layanan' => $ticket->layanan->nama_layanan ?? 'Umum',
+                    'id_layanan' => $ticket->id_layanan,
+                    'status' => $ticket->status,
+                    'created_at_human' => $ticket->created_at ? $ticket->created_at->diffForHumans() : 'baru saja',
+                    'chat_url' => route('staf.tickets.chat', $ticket->id),
+                    'ambil_url' => route('staf.tickets.ambil', $ticket->id),
+                ];
+            });
+
+        $newAssigned = Ticket::where('user_id', $user->id)
+            ->where('id', '>', $lastTicketId)
+            ->where('status', 'progress')
+            ->get();
+
+        return response()->json([
+            'counts' => $counts,
+            'has_new' => $newTickets->isNotEmpty(),
+            'new_tickets' => $newTickets,
+            'has_new_assigned' => $newAssigned->isNotEmpty(),
+            'new_assigned_count' => $newAssigned->count(),
         ]);
     }
 
