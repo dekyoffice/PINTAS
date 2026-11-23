@@ -15,9 +15,14 @@
         type="button" title="Pemberitahuan &amp; Notifikasi Tugas">
         <span class="material-symbols-outlined text-[22px]">notifications</span>
         @if($unreadNotifCount > 0)
-            <span
+            <span id="unread-notif-badge"
                 class="absolute top-1.5 right-1.5 w-4 h-4 bg-error text-on-error font-label-sm text-label-sm rounded-full flex items-center justify-center text-[10px] leading-none font-bold">
                 {{ $unreadNotifCount }}
+            </span>
+        @else
+            <span id="unread-notif-badge" style="display: none;"
+                class="absolute top-1.5 right-1.5 w-4 h-4 bg-error text-on-error font-label-sm text-label-sm rounded-full flex items-center justify-center text-[10px] leading-none font-bold">
+                0
             </span>
         @endif
     </button>
