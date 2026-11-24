@@ -99,7 +99,7 @@ class FoonteService
         $catalogList = CatalogResolver::getFormattedCatalogText();
 
         $message = "{$salam} Terima kasih telah menghubungi Layanan Helpdesk Diskominfo Provinsi Kalimantan Barat.\n\n"
-            . "Format laporan pengaduan yang Anda kirimkan belum sesuai aturan. Silakan sampaikan keluhan Anda dengan mengisi format resmi berikut:\n\n"
+            . "Format laporan pengaduan Anda belum sesuai. Silakan sampaikan keluhan Anda dengan mengisi format resmi berikut:\n\n"
             . "*Katalog layanan :*\n"
             . "{$catalogList}\n\n"
             . "*Format keluhan :*\n"
@@ -107,14 +107,7 @@ class FoonteService
             . "Jabatan :\n"
             . "OPD :\n"
             . "Nomor Katalog :\n"
-            . "Detail Pengaduan :\n\n"
-            . "*Contoh Pengisian:*\n"
-            . "Nama : Budi Santoso\n"
-            . "Jabatan : Pranata Komputer\n"
-            . "OPD : Dinas Kominfo\n"
-            . "Nomor Katalog : 2\n"
-            . "Detail Pengaduan : Koneksi internet di ruang server tidak dapat terhubung sejak pagi.\n\n"
-            . "_Silakan salin format di atas dan kirimkan kembali agar tiket Anda dapat diproses secara otomatis oleh sistem._";
+            . "Detail Pengaduan :\n";
 
         $this->sendMessage($target, $message, $inboxid);
 
@@ -151,9 +144,7 @@ class FoonteService
             return null;
         }
 
-        $officerMessage = "Halo {$ticket->nama_pemohon},\n\n"
-            . "[Tanggapan Petugas Helpdesk Tiket #{$ticket->id}]:\n"
-            . "{$waLog->message}";
+        $officerMessage = "{$waLog->message}";
 
         return $this->sendMessage($ticket->nomor_wa, $officerMessage);
     }
