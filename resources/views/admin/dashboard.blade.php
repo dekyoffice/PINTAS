@@ -219,7 +219,7 @@
 
                                     <!-- 3. Label Layanan -->
                                     <td class="py-4 px-5 whitespace-nowrap">
-                                        <span class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
+                                        <span id="admin-service-badge-{{ $ticket->id }}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
                                             {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
                                     </td>
@@ -474,7 +474,7 @@
                                             </div>
                                         </td>
                                         <td class="py-4 px-5 whitespace-nowrap">
-                                            <span class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
+                                            <span id="admin-service-badge-${ticket.id}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
                                                 ${ticket.nama_layanan}
                                             </span>
                                         </td>
@@ -486,6 +486,16 @@
                                 });
                                 filterRows();
                             }
+                        }
+
+                        // Pembaruan Badge Layanan pada Baris yang Sedang Tampil
+                        if (data.recent_service_updates && data.recent_service_updates.length > 0) {
+                            data.recent_service_updates.forEach(item => {
+                                const badge = document.getElementById('admin-service-badge-' + item.id);
+                                if (badge && badge.textContent.trim() !== item.nama_layanan) {
+                                    badge.textContent = item.nama_layanan;
+                                }
+                            });
                         }
                     })
                     .catch(() => {})
