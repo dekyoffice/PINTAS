@@ -109,11 +109,13 @@
                             class="px-4 py-2 bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold rounded-lg shadow-sm transition-colors">
                             Cari
                         </button>
-                        <a href="{{ route('frontdesk.ruang-kerja') }}"
+
+                        <!-- Tombol Refresh -->
+                        <!-- <a href="{{ route('frontdesk.ruang-kerja') }}"
                             class="p-2 rounded-lg border border-outline-variant/40 hover:bg-surface-container-low text-on-surface-variant hover:text-on-surface shadow-xs transition-colors shrink-0"
                             title="Segarkan">
                             <span class="material-symbols-outlined text-[20px]">refresh</span>
-                        </a>
+                        </a> -->
                     </div>
                 </form>
 
@@ -131,9 +133,9 @@
                                 <th class="py-3.5 px-5 text-right font-semibold">Aksi</th>
                             </tr>
                         </thead>
-                        <tbody class="text-on-surface font-body-sm text-body-sm divide-y divide-outline-variant/20">
+                        <tbody id="frontdesk-active-table-body" class="text-on-surface font-body-sm text-body-sm divide-y divide-outline-variant/20">
                             @forelse($myTickets as $ticket)
-                                <tr onclick="window.location='{{ route('frontdesk.tickets.chat', $ticket->id) }}'"
+                                <tr id="frontdesk-myticket-{{ $ticket->id }}" data-ticket-id="{{ $ticket->id }}" onclick="window.location='{{ route('frontdesk.tickets.chat', $ticket->id) }}'"
                                     class="hover:bg-primary/5 hover:border-l-4 hover:border-l-primary cursor-pointer transition-all group">
                                     <td class="py-4 px-5 align-top">
                                         <div class="flex items-center gap-2">
@@ -152,7 +154,7 @@
                                         <p class="font-medium text-on-surface leading-snug">{{ $ticket->keluhan }}</p>
                                     </td>
                                     <td class="py-4 px-5 align-top whitespace-nowrap">
-                                        <span
+                                        <span id="service-badge-{{ $ticket->id }}"
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
                                             {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
@@ -183,7 +185,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr>
+                                <tr id="frontdesk-empty-state-row">
                                     <td colspan="6" class="py-12 text-center text-on-surface-variant">
                                         <div class="flex flex-col items-center justify-center">
                                             <div
@@ -230,6 +232,34 @@
         const ruangKerjaUpdateUrl = @json(route('frontdesk.check-updates'));
         let ruangKerjaInterval = 4000; // 4 detik saat tab aktif
         let ruangKerjaTimer = null;
+        let currentActiveCount = {{ $statActive }};
+        const csrfToken = '{{ csrf_token() }}';
+
+        function showToast(message, type = 'info') {
+            let container = document.getElementById('live-toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.id = 'live-toast-container';
+                container.className = 'fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none';
+                document.body.appendChild(container);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = 'p-4 rounded-xl shadow-lg border text-sm flex items-center gap-3 transform transition-all duration-300 translate-y-4 opacity-0 pointer-events-auto bg-slate-900/90 text-white border-slate-700';
+            toast.innerHTML = `
+                <span class="material-symbols-outlined text-[20px] text-emerald-400">
+                    assignment_ind
+                </span>
+                <span class="flex-1 font-medium">${message}</span>
+            `;
+            container.appendChild(toast);
+
+            setTimeout(() => toast.classList.remove('translate-y-4', 'opacity-0'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
 
         function updateKpiText(elementId, value) {
             const el = document.getElementById(elementId);
@@ -237,6 +267,31 @@
                 el.textContent = value;
                 el.classList.add('transition-transform', 'scale-110');
                 setTimeout(() => el.classList.remove('scale-110'), 300);
+            }
+        }
+
+        function checkEmptyState() {
+            const tbody = document.getElementById('frontdesk-active-table-body');
+            if (!tbody) return;
+            const rows = tbody.querySelectorAll('tr[data-ticket-id]');
+            if (rows.length === 0 && !document.getElementById('frontdesk-empty-state-row')) {
+                const emptyTr = document.createElement('tr');
+                emptyTr.id = 'frontdesk-empty-state-row';
+                emptyTr.innerHTML = `
+                    <td colspan="6" class="py-12 text-center text-on-surface-variant">
+                        <div class="flex flex-col items-center justify-center">
+                            <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant mb-3">
+                                <span class="material-symbols-outlined text-2xl">task_alt</span>
+                            </div>
+                            <span class="text-base font-semibold text-on-surface">Tidak ada tiket aktif yang ditugaskan</span>
+                            <p class="text-xs text-on-surface-variant mt-1 max-w-sm">Anda saat ini belum memiliki tiket yang sedang dalam pengerjaan. Silakan ambil dari antrean utama.</p>
+                            <a href="{{ route('frontdesk.index') }}" class="mt-4 px-4 py-2 bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-semibold rounded-lg shadow-sm transition-colors">
+                                Lihat Antrean Tiket Masuk
+                            </a>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(emptyTr);
             }
         }
 
@@ -255,8 +310,111 @@
             })
             .then(data => {
                 if (data.counts) {
+                    if (data.counts.my_active !== undefined) {
+                        if (data.counts.my_active > currentActiveCount) {
+                            showToast('Ada tiket baru yang ditugaskan kepada Anda!');
+                        } else if (data.counts.my_active < currentActiveCount) {
+                            showToast('Tiket telah dicabut atau dialihkan dari tugas aktif Anda.');
+                        }
+                        currentActiveCount = data.counts.my_active;
+                    }
                     updateKpiText('kpi-stat-active', data.counts.my_active);
                     updateKpiText('kpi-stat-completed-today', data.counts.my_completed_today);
+                }
+
+                // 1. Sinkronisasi Real-Time Baris Tabel Tiket Saya Front Desk
+                if (data.my_active_tickets) {
+                    const tbody = document.getElementById('frontdesk-active-table-body');
+                    if (tbody) {
+                        const activeIds = new Set(data.my_active_tickets.map(t => String(t.id)));
+
+                        // Auto-Remove baris yang sudah tidak aktif (ditarik/selesai/dialihkan)
+                        const existingRows = tbody.querySelectorAll('tr[data-ticket-id]');
+                        existingRows.forEach(row => {
+                            const rowTicketId = row.getAttribute('data-ticket-id');
+                            if (!activeIds.has(rowTicketId)) {
+                                row.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                                setTimeout(() => {
+                                    row.remove();
+                                    checkEmptyState();
+                                }, 300);
+                            }
+                        });
+
+                        // Auto-Insert baris tugas baru (Clean prepend tanpa animasi, konsisten dashboard)
+                        if (data.my_active_tickets.length > 0) {
+                            const emptyRow = document.getElementById('frontdesk-empty-state-row');
+                            if (emptyRow) emptyRow.remove();
+
+                            data.my_active_tickets.forEach(ticket => {
+                                let existingRow = document.getElementById(`frontdesk-myticket-${ticket.id}`);
+                                if (!existingRow) {
+                                    const tr = document.createElement('tr');
+                                    tr.id = `frontdesk-myticket-${ticket.id}`;
+                                    tr.setAttribute('data-ticket-id', ticket.id);
+                                    tr.className = 'hover:bg-primary/5 hover:border-l-4 hover:border-l-primary cursor-pointer transition-all group';
+                                    tr.onclick = () => window.location = ticket.chat_url;
+
+                                    tr.innerHTML = `
+                                        <td class="py-4 px-5 align-top">
+                                            <div class="flex items-center gap-2">
+                                                <div class="w-1.5 h-8 bg-primary rounded-full shrink-0"></div>
+                                                <span class="font-bold text-primary font-headline-sm">#${ticket.id}</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 px-5 align-top whitespace-nowrap">
+                                            <div class="flex flex-col">
+                                                <span class="font-semibold text-on-surface">${ticket.nama_pemohon}</span>
+                                                <span class="text-xs text-on-surface-variant mt-0.5">${ticket.nomor_wa}</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 px-5 align-top max-w-xs">
+                                            <p class="font-medium text-on-surface leading-snug">${ticket.keluhan}</p>
+                                        </td>
+                                        <td class="py-4 px-5 align-top whitespace-nowrap">
+                                            <span id="service-badge-${ticket.id}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
+                                                ${ticket.nama_layanan}
+                                            </span>
+                                        </td>
+                                        <td class="py-4 px-5 align-top whitespace-nowrap">
+                                            <div class="flex flex-col text-xs text-on-surface-variant">
+                                                <span class="font-semibold text-on-surface">${ticket.assigned_at_diff}</span>
+                                                <span>${ticket.assigned_at_formatted}</span>
+                                            </div>
+                                        </td>
+                                        <td class="py-4 px-5 align-top text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                                            <div class="flex items-center justify-end gap-2">
+                                                <form action="${ticket.selesai_url}" method="POST"
+                                                    onsubmit="return confirm('Apakah Anda yakin tugas pada tiket #${ticket.id} ini telah selesai dikerjakan?');"
+                                                    class="inline">
+                                                    <input type="hidden" name="_token" value="${csrfToken}">
+                                                    <button type="submit"
+                                                        class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-colors flex items-center gap-1.5"
+                                                        title="Tandai selesai &amp; tutup tiket">
+                                                        <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                                                        <span>Selesai</span>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    `;
+                                    tbody.prepend(tr);
+                                }
+                            });
+                        } else {
+                            checkEmptyState();
+                        }
+                    }
+                }
+
+                // 2. Pembaruan Badge Layanan pada Baris yang Sedang Tampil
+                if (data.recent_service_updates && data.recent_service_updates.length > 0) {
+                    data.recent_service_updates.forEach(item => {
+                        const badge = document.getElementById('service-badge-' + item.id);
+                        if (badge && badge.textContent.trim() !== item.nama_layanan) {
+                            badge.textContent = item.nama_layanan;
+                        }
+                    });
                 }
             })
             .catch(err => {
