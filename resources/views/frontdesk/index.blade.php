@@ -115,13 +115,14 @@
                         </div>
                     </div>
 
-                    <div class="flex items-center gap-2 self-end sm:self-auto">
+                    <!-- Tombol Refresh -->
+                    <!-- <div class="flex items-center gap-2 self-end sm:self-auto">
                         <a href="{{ route('frontdesk.index') }}"
                             class="p-2 rounded-lg border border-outline-variant/50 bg-surface-container-lowest text-on-surface-variant hover:text-primary hover:bg-surface-container transition-colors flex items-center justify-center shadow-xs"
                             title="Muat Ulang Antrean">
                             <span class="material-symbols-outlined text-[20px]">refresh</span>
                         </a>
-                    </div>
+                    </div> -->
                 </form>
 
                 <!-- 4. Table: Semua Tiket Masuk -->
@@ -141,7 +142,7 @@
                         </thead>
                         <tbody id="frontdesk-ticket-table-body" class="font-body-sm text-body-sm text-on-surface divide-y divide-outline-variant/20">
                             @forelse($tickets as $ticket)
-                                <tr onclick="window.location='{{ route('frontdesk.tickets.chat', $ticket->id) }}'"
+                                <tr id="frontdesk-row-{{ $ticket->id }}" onclick="window.location='{{ route('frontdesk.tickets.chat', $ticket->id) }}'"
                                     class="hover:bg-primary/5 hover:border-l-primary cursor-pointer group">
                                     <td class="py-4 px-5 whitespace-nowrap font-bold text-primary">
                                         #{{ $ticket->id }}
@@ -156,7 +157,7 @@
                                         {{ $ticket->keluhan }}
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap">
-                                        <span
+                                        <span id="service-badge-{{ $ticket->id }}"
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
                                             {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
@@ -219,7 +220,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr>
+                                <tr id="frontdesk-empty-row">
                                     <td colspan="7" class="py-12 text-center text-on-surface-variant">
                                         <div class="flex flex-col items-center justify-center">
                                             <div
@@ -402,6 +403,8 @@
         // SMART POLLING: DASHBOARD UMUM FRONT DESK
         // ==========================================
         const frontdeskUpdateUrl = @json(route('frontdesk.check-updates'));
+        const csrfToken = '{{ csrf_token() }}';
+        const isFiltering = {{ !empty($search) || !empty($layananId) ? 'true' : 'false' }};
         let lastFrontdeskTicketId = {{ $tickets->first()->id ?? 0 }};
         let frontdeskPollingInterval = 4000; // 4 detik saat tab aktif
         let frontdeskTimer = null;
@@ -430,25 +433,188 @@
             })
             .then(data => {
                 if (data.counts) {
-                    updateKpiText('kpi-stat-total', data.counts.total_today);
+                    updateKpiText('kpi-stat-total', data.counts.total ?? data.counts.total_today);
                     updateKpiText('kpi-stat-open', data.counts.open);
                     updateKpiText('kpi-stat-progress', data.counts.progress);
                 }
 
-                if (data.has_new && data.new_count > 0) {
+                if (data.has_new && data.new_tickets && data.new_tickets.length > 0) {
+                    if (!isFiltering) {
+                        document.getElementById('frontdesk-empty-row')?.remove();
+                        const tbody = document.getElementById('frontdesk-ticket-table-body');
+                        if (tbody) {
+                            data.new_tickets.forEach(ticket => {
+                                if (document.getElementById('frontdesk-row-' + ticket.id)) return;
+                                if (ticket.id > lastFrontdeskTicketId) {
+                                    lastFrontdeskTicketId = ticket.id;
+                                }
+
+                                const tr = document.createElement('tr');
+                                tr.id = 'frontdesk-row-' + ticket.id;
+                                tr.className = 'hover:bg-primary/5 hover:border-l-primary cursor-pointer group';
+                                tr.onclick = () => window.location = ticket.chat_url;
+                                tr.innerHTML = `
+                                    <td class="py-4 px-5 whitespace-nowrap font-bold text-primary">
+                                        #${ticket.id}
+                                    </td>
+                                    <td class="py-4 px-5 whitespace-nowrap text-on-surface">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium">${ticket.nama_pemohon || 'Pemohon'}</span>
+                                            <span class="text-xs text-on-surface-variant">${ticket.nomor_wa || '-'}</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-5 text-on-surface max-w-xs truncate" title="${ticket.keluhan}">
+                                        ${ticket.keluhan}
+                                    </td>
+                                    <td class="py-4 px-5 whitespace-nowrap">
+                                        <span id="service-badge-${ticket.id}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
+                                            ${ticket.nama_layanan}
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-5 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-5 whitespace-nowrap text-on-surface-variant text-xs">
+                                        ${ticket.time_diff}
+                                    </td>
+                                    <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <form action="${ticket.ambil_url}" method="POST"
+                                                onsubmit="return confirm('Apakah Anda yakin ingin mengambil tiket #${ticket.id} ini?');"
+                                                class="inline">
+                                                <input type="hidden" name="_token" value="${csrfToken}">
+                                                <button type="submit"
+                                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-medium rounded-lg shadow-sm transition-colors"
+                                                    title="Ambil Tiket">
+                                                    <span class="material-symbols-outlined text-[16px]">touch_app</span>
+                                                    <span>Ambil Tiket</span>
+                                                </button>
+                                            </form>
+                                            <button type="button"
+                                                data-ticket-id="${ticket.id}" data-pelapor="${ticket.nama_pemohon}"
+                                                data-kendala="${ticket.keluhan}" onclick="handleOpenDistribusi(this)"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-container border border-outline-variant/60 text-on-surface hover:bg-surface-container-high text-xs font-medium rounded-lg shadow-xs transition-colors"
+                                                title="Distribusi Tiket">
+                                                <span class="material-symbols-outlined text-[16px] text-primary">forward</span>
+                                                <span>Distribusi</span>
+                                            </button>
+                                            <button type="button"
+                                                onclick="openLayananModal(${ticket.id}, '${ticket.id_layanan || ''}')"
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-outline-variant/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-medium rounded-lg shadow-xs transition-colors"
+                                                title="Ubah Layanan">
+                                                <span class="material-symbols-outlined text-[16px]">label</span>
+                                                <span class="hidden sm:inline">Ubah Layanan</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                `;
+                                tbody.prepend(tr);
+                            });
+                        }
+                    }
+
+                    // 1. Penanganan Tiket Ditarik / Re-opened ke Antrean Terbuka Front Desk
+                    if (data.reopened_tickets && data.reopened_tickets.length > 0 && !isFiltering) {
+                        document.getElementById('frontdesk-empty-row')?.remove();
+                        const tbody = document.getElementById('frontdesk-ticket-table-body');
+                        if (tbody) {
+                            data.reopened_tickets.forEach(ticket => {
+                                if (document.getElementById('frontdesk-row-' + ticket.id)) return;
+                                const tr = document.createElement('tr');
+                                tr.id = 'frontdesk-row-' + ticket.id;
+                                tr.className = 'hover:bg-primary/5 hover:border-l-primary cursor-pointer group';
+                                tr.onclick = () => window.location = ticket.chat_url;
+                                tr.innerHTML = `
+                                    <td class="py-4 px-5 whitespace-nowrap font-bold text-primary">
+                                        #${ticket.id}
+                                    </td>
+                                    <td class="py-4 px-5 whitespace-nowrap text-on-surface">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium">${ticket.nama_pemohon || 'Pemohon'}</span>
+                                            <span class="text-xs text-on-surface-variant">${ticket.nomor_wa || '-'}</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-5 text-on-surface max-w-xs truncate" title="${ticket.keluhan}">
+                                        ${ticket.keluhan}
+                                    </td>
+                                    <td class="py-4 px-5 whitespace-nowrap">
+                                        <span id="service-badge-${ticket.id}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
+                                            ${ticket.nama_layanan}
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-5 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-5 whitespace-nowrap text-on-surface-variant text-xs">
+                                        ${ticket.time_diff}
+                                    </td>
+                                    <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                                        <div class="flex items-center justify-end gap-1.5">
+                                            <form action="${ticket.ambil_url}" method="POST"
+                                                onsubmit="return confirm('Apakah Anda yakin ingin mengambil tiket #${ticket.id} ini?');"
+                                                class="inline">
+                                                <input type="hidden" name="_token" value="${csrfToken}">
+                                                <button type="submit"
+                                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-medium rounded-lg shadow-sm transition-colors"
+                                                    title="Ambil Tiket">
+                                                    <span class="material-symbols-outlined text-[16px]">touch_app</span>
+                                                    <span>Ambil Tiket</span>
+                                                </button>
+                                            </form>
+                                            <button type="button"
+                                                data-ticket-id="${ticket.id}" data-pelapor="${ticket.nama_pemohon}"
+                                                data-kendala="${ticket.keluhan}" onclick="handleOpenDistribusi(this)"
+                                                class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-surface-container border border-outline-variant/60 text-on-surface hover:bg-surface-container-high text-xs font-medium rounded-lg shadow-xs transition-colors"
+                                                title="Distribusi Tiket">
+                                                <span class="material-symbols-outlined text-[16px] text-primary">forward</span>
+                                                <span>Distribusi</span>
+                                            </button>
+                                            <button type="button"
+                                                onclick="openLayananModal(${ticket.id}, '${ticket.id_layanan || ''}')"
+                                                class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-outline-variant/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-medium rounded-lg shadow-xs transition-colors"
+                                                title="Ubah Layanan">
+                                                <span class="material-symbols-outlined text-[16px]">label</span>
+                                                <span class="hidden sm:inline">Ubah Layanan</span>
+                                            </button>
+                                        </div>
+                                    </td>
+                                `;
+                                tbody.prepend(tr);
+                            });
+                        }
+                    }
+
+                    // 2. Pembaruan Badge Layanan pada Baris yang Sedang Tampil
+                    if (data.recent_service_updates && data.recent_service_updates.length > 0) {
+                        data.recent_service_updates.forEach(item => {
+                            const badge = document.getElementById('service-badge-' + item.id);
+                            if (badge && badge.textContent.trim() !== item.nama_layanan) {
+                                badge.textContent = item.nama_layanan;
+                            }
+                        });
+                    }
+
+                    // Tampilkan notifikasi toast ringkas
                     let toast = document.getElementById('newTicketToast');
                     if (!toast) {
                         toast = document.createElement('div');
                         toast.id = 'newTicketToast';
                         toast.className = 'fixed bottom-6 right-6 z-50 bg-primary text-on-primary px-4 py-3 rounded-xl shadow-xl flex items-center gap-3 cursor-pointer hover:bg-primary/90 transition-all';
-                        toast.onclick = () => window.location.reload();
                         document.body.appendChild(toast);
                     }
+                    const toastMsg = isFiltering
+                        ? `${data.new_count} Tiket Baru Masuk dari WhatsApp! (Hapus filter pencarian untuk melihat)`
+                        : `${data.new_count} Tiket Baru Masuk dari WhatsApp!`;
                     toast.innerHTML = `
                         <span class="material-symbols-outlined text-[20px]">mark_email_unread</span>
-                        <span class="text-xs font-semibold">${data.new_count} Tiket Baru Masuk dari WhatsApp! Klik untuk muat ulang.</span>
+                        <span class="text-xs font-semibold">${toastMsg}</span>
                     `;
                     toast.classList.remove('hidden');
+                    setTimeout(() => toast.classList.add('hidden'), 5000);
                 }
             })
             .catch(err => {
