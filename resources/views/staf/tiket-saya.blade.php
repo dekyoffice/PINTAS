@@ -4,14 +4,7 @@
 
 @section('content')
     <div class="flex flex-col w-full">
-        <div class="p-4 sm:p-6 lg:p-8 flex flex-col gap-6 w-full" x-data="{
-                                                                                        disposisiModalOpen: false,
-                                                                                        selectedTicket: null,
-                                                                                        openDisposisi(ticket) {
-                                                                                            this.selectedTicket = ticket;
-                                                                                            this.disposisiModalOpen = true;
-                                                                                        }
-                                                                                    }">
+        <div class="p-4 sm:p-6 lg:p-8 flex flex-col gap-6 w-full">
             <!-- 1. Page Header -->
             <div class="flex flex-col gap-1">
                 <div class="inline-flex items-center gap-2">
@@ -125,7 +118,7 @@
                         </thead>
                         <tbody id="staf-active-table-body" class="text-on-surface font-body-sm text-body-sm divide-y divide-outline-variant/20">
                             @forelse($myTickets as $ticket)
-                                <tr id="staf-myticket-{{ $ticket->id }}" onclick="window.location='{{ route('staf.tickets.chat', $ticket->id) }}'"
+                                <tr id="staf-myticket-{{ $ticket->id }}" data-ticket-id="{{ $ticket->id }}" onclick="window.location='{{ route('staf.tickets.chat', $ticket->id) }}'"
                                     class="hover:bg-primary/5 hover:border-l-4 hover:border-l-primary cursor-pointer transition-all group">
                                     <td class="py-4 px-5 align-top">
                                         <div class="flex items-center gap-2">
@@ -144,7 +137,7 @@
                                         <p class="font-medium text-on-surface leading-snug">{{ $ticket->keluhan }}</p>
                                     </td>
                                     <td class="py-4 px-5 align-top whitespace-nowrap">
-                                        <span
+                                        <span id="service-badge-{{ $ticket->id }}"
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
                                             {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
@@ -159,8 +152,12 @@
                                     <td class="py-4 px-5 align-top text-right whitespace-nowrap"
                                         onclick="event.stopPropagation()">
                                         <div class="flex items-center justify-end gap-2">
-                                            <!-- Tombol Disposisi & Ubah Label -->
-                                            <button type="button" @click="openDisposisi({{ json_encode($ticket) }})"
+                                            <!-- Tombol Disposisi & Ubah Label (Bebas Bug Quote/Newline) -->
+                                            <button type="button"
+                                                data-ticket-id="{{ $ticket->id }}"
+                                                data-kendala="{{ $ticket->keluhan }}"
+                                                data-layanan-id="{{ $ticket->id_layanan }}"
+                                                onclick="handleOpenDisposisi(this)"
                                                 class="px-3 py-1.5 rounded-lg border border-outline-variant/80 bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-xs"
                                                 title="Disposisi ke teknisi lain atau ubah layanan">
                                                 <span
@@ -184,7 +181,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr>
+                                <tr id="staf-empty-state-row">
                                     <td colspan="6" class="py-12 text-center text-on-surface-variant">
                                         <div class="flex flex-col items-center justify-center">
                                             <div
@@ -214,35 +211,33 @@
                 </div>
             </div>
 
-            <!-- 4. Modal Disposisi / Pengalihan & Ubah Label Layanan -->
-            <div x-show="disposisiModalOpen" x-transition.opacity
-                class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto"
-                style="display: none;">
-                <div @click.away="disposisiModalOpen = false"
-                    class="bg-surface-container-lowest rounded-2xl shadow-xl border border-outline-variant/40 w-full max-w-lg my-8 overflow-hidden flex flex-col animate-in fade-in zoom-in-95 duration-200">
+            <!-- 4. Modal Disposisi / Pengalihan & Ubah Label Layanan (Desain UI Identik) -->
+            <div id="disposisiModal"
+                onclick="if(event.target === this) closeDisposisiModal()"
+                class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-xs p-4 overflow-y-auto hidden">
+                <div id="disposisiModalBox" onclick="event.stopPropagation()"
+                    class="bg-surface-container-lowest rounded-2xl shadow-xl border border-outline-variant/40 w-full max-w-lg my-8 overflow-hidden flex flex-col transform transition-all duration-200 scale-95 opacity-0">
                     <!-- Modal Header -->
                     <div
                         class="px-6 py-4 bg-surface-container-low/60 border-b border-outline-variant/40 flex items-center justify-between">
                         <div class="flex items-center gap-2">
                             <span class="material-symbols-outlined text-primary text-[22px]">swap_horiz</span>
                             <h3 class="font-headline-sm text-base font-bold text-on-surface">
-                                Disposisi &amp; Ubah Label Tiket <span
-                                    x-text="'#' + (selectedTicket ? selectedTicket.id : '')"></span>
+                                Disposisi &amp; Ubah Label Tiket <span id="disposisiTicketId"></span>
                             </h3>
                         </div>
-                        <button @click="disposisiModalOpen = false" class="text-on-surface-variant hover:text-on-surface">
+                        <button type="button" onclick="closeDisposisiModal()" class="text-on-surface-variant hover:text-on-surface">
                             <span class="material-symbols-outlined text-[20px]">close</span>
                         </button>
                     </div>
 
                     <!-- Modal Body / Form -->
-                    <form :action="selectedTicket ? '{{ url('staf/tickets') }}/' + selectedTicket.id + '/disposisi' : '#'"
-                        method="POST" class="p-6 flex flex-col gap-4">
+                    <form id="disposisiForm" action="#" method="POST" class="p-6 flex flex-col gap-4">
                         @csrf
                         <div
                             class="bg-surface-container-low/40 p-3 rounded-lg border border-outline-variant/30 text-xs text-on-surface-variant">
                             <span class="font-semibold text-on-surface">Kendala: </span>
-                            <span x-text="selectedTicket ? selectedTicket.keluhan : ''"></span>
+                            <span id="disposisiKendala"></span>
                         </div>
 
                         <!-- Ubah Label Layanan -->
@@ -250,11 +245,10 @@
                             <label class="block text-xs font-semibold text-on-surface uppercase tracking-wider mb-1.5">
                                 Layanan Baru <span class="text-error">*</span>
                             </label>
-                            <select name="id_layanan" required
+                            <select name="id_layanan" id="disposisiLayananSelect" required
                                 class="w-full py-2.5 px-3 text-xs bg-surface-container-lowest border border-outline-variant/60 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-on-surface">
                                 @foreach($layanan as $l)
-                                    <option value="{{ $l->id }}"
-                                        :selected="selectedTicket && selectedTicket.id_layanan == {{ $l->id }}">
+                                    <option value="{{ $l->id }}">
                                         {{ $l->nama_layanan }}
                                     </option>
                                 @endforeach
@@ -283,7 +277,7 @@
 
                         <!-- Modal Actions -->
                         <div class="flex items-center justify-end gap-2 pt-3 border-t border-outline-variant/40">
-                            <button type="button" @click="disposisiModalOpen = false"
+                            <button type="button" onclick="closeDisposisiModal()"
                                 class="px-4 py-2 border border-outline-variant/60 rounded-lg text-xs font-semibold text-on-surface-variant hover:bg-surface-container-low transition-colors">
                                 Batal
                             </button>
@@ -300,10 +294,44 @@
     </div>
 
     <script>
+        // Modal Disposisi Staf
+        function handleOpenDisposisi(button) {
+            const ticketId = button.dataset.ticketId;
+            const kendala = button.dataset.kendala;
+            const layananId = button.dataset.layananId;
+
+            document.getElementById('disposisiTicketId').textContent = '#' + ticketId;
+            document.getElementById('disposisiKendala').textContent = kendala;
+            document.getElementById('disposisiForm').action = '/staf/tickets/' + ticketId + '/disposisi';
+
+            if (layananId) {
+                document.getElementById('disposisiLayananSelect').value = layananId;
+            }
+
+            const modal = document.getElementById('disposisiModal');
+            const box = document.getElementById('disposisiModalBox');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                box.classList.remove('scale-95', 'opacity-0');
+                box.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        function closeDisposisiModal() {
+            const modal = document.getElementById('disposisiModal');
+            const box = document.getElementById('disposisiModalBox');
+            box.classList.remove('scale-100', 'opacity-100');
+            box.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 150);
+        }
+
         // Smart Polling Staf Tiket Saya
         (function() {
             let pollTimer = null;
             let currentActiveCount = {{ $statActive }};
+            const csrfToken = '{{ csrf_token() }}';
 
             function getPollInterval() {
                 return document.hidden ? 10000 : 4000;
@@ -338,6 +366,31 @@
                 }, 4000);
             }
 
+            function checkEmptyState() {
+                const tbody = document.getElementById('staf-active-table-body');
+                if (!tbody) return;
+                const rows = tbody.querySelectorAll('tr[data-ticket-id]');
+                if (rows.length === 0 && !document.getElementById('staf-empty-state-row')) {
+                    const emptyTr = document.createElement('tr');
+                    emptyTr.id = 'staf-empty-state-row';
+                    emptyTr.innerHTML = `
+                        <td colspan="6" class="py-12 text-center text-on-surface-variant">
+                            <div class="flex flex-col items-center justify-center">
+                                <div class="w-12 h-12 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant mb-3">
+                                    <span class="material-symbols-outlined text-2xl">task_alt</span>
+                                </div>
+                                <span class="text-base font-semibold text-on-surface">Tidak ada tiket aktif yang ditugaskan</span>
+                                <p class="text-xs text-on-surface-variant mt-1 max-w-sm">Anda saat ini belum memiliki tiket yang sedang dalam pengerjaan. Silakan ambil dari antrean umum.</p>
+                                <a href="{{ route('staf.dashboard') }}" class="mt-4 px-4 py-2 bg-primary text-white text-xs font-semibold rounded-lg shadow-sm hover:bg-primary-container transition-colors">
+                                    Lihat Antrean Tiket Masuk
+                                </a>
+                            </div>
+                        </td>
+                    `;
+                    tbody.appendChild(emptyTr);
+                }
+            }
+
             function pollStafTiketSaya() {
                 clearTimeout(pollTimer);
                 fetch(`{{ route('staf.check-updates') }}`, {
@@ -358,6 +411,8 @@
                         if (activeEl && data.counts.tugas_saya !== undefined) {
                             if (data.counts.tugas_saya > currentActiveCount) {
                                 showToast('Ada tiket baru yang ditugaskan kepada Anda!');
+                            } else if (data.counts.tugas_saya < currentActiveCount) {
+                                showToast('Tiket telah dicabut atau dialihkan dari tugas aktif Anda.');
                             }
                             currentActiveCount = data.counts.tugas_saya;
                             activeEl.innerText = data.counts.tugas_saya;
@@ -378,8 +433,109 @@
                         }
                     }
 
-                    if (data.has_new_assigned) {
-                        showToast('Ada tiket baru yang ditugaskan kepada Anda!');
+                    // 1. Sinkronisasi Real-Time Baris Tabel Tiket Saya
+                    if (data.my_active_tickets) {
+                        const tbody = document.getElementById('staf-active-table-body');
+                        if (tbody) {
+                            const activeIds = new Set(data.my_active_tickets.map(t => String(t.id)));
+
+                            // Auto-Remove baris yang sudah tidak aktif (ditarik/selesai/dialihkan)
+                            const existingRows = tbody.querySelectorAll('tr[data-ticket-id]');
+                            existingRows.forEach(row => {
+                                const rowTicketId = row.getAttribute('data-ticket-id');
+                                if (!activeIds.has(rowTicketId)) {
+                                    row.classList.add('opacity-0', 'transition-opacity', 'duration-300');
+                                    setTimeout(() => {
+                                        row.remove();
+                                        checkEmptyState();
+                                    }, 300);
+                                }
+                            });
+
+                            // Auto-Insert baris tugas baru (Clean prepend tanpa animasi, konsisten dashboard)
+                            if (data.my_active_tickets.length > 0) {
+                                const emptyRow = document.getElementById('staf-empty-state-row');
+                                if (emptyRow) emptyRow.remove();
+
+                                data.my_active_tickets.forEach(ticket => {
+                                    let existingRow = document.getElementById(`staf-myticket-${ticket.id}`);
+                                    if (!existingRow) {
+                                        const tr = document.createElement('tr');
+                                        tr.id = `staf-myticket-${ticket.id}`;
+                                        tr.setAttribute('data-ticket-id', ticket.id);
+                                        tr.className = 'hover:bg-primary/5 hover:border-l-4 hover:border-l-primary cursor-pointer transition-all group';
+                                        tr.onclick = () => window.location = ticket.chat_url;
+
+                                        tr.innerHTML = `
+                                            <td class="py-4 px-5 align-top">
+                                                <div class="flex items-center gap-2">
+                                                    <div class="w-1.5 h-8 bg-primary rounded-full shrink-0"></div>
+                                                    <span class="font-bold text-primary font-headline-sm">#${ticket.id}</span>
+                                                </div>
+                                            </td>
+                                            <td class="py-4 px-5 align-top">
+                                                <div class="flex flex-col">
+                                                    <span class="font-semibold text-on-surface">${ticket.nama_pemohon}</span>
+                                                    <span class="text-xs text-on-surface-variant mt-0.5">${ticket.nomor_wa}</span>
+                                                </div>
+                                            </td>
+                                            <td class="py-4 px-5 align-top max-w-xs">
+                                                <p class="font-medium text-on-surface leading-snug">${ticket.keluhan}</p>
+                                            </td>
+                                            <td class="py-4 px-5 align-top whitespace-nowrap">
+                                                <span id="service-badge-${ticket.id}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
+                                                    ${ticket.nama_layanan}
+                                                </span>
+                                            </td>
+                                            <td class="py-4 px-5 align-top whitespace-nowrap">
+                                                <div class="flex flex-col text-xs text-on-surface-variant">
+                                                    <span class="font-semibold text-on-surface">${ticket.assigned_at_diff}</span>
+                                                    <span>${ticket.assigned_at_formatted}</span>
+                                                </div>
+                                            </td>
+                                            <td class="py-4 px-5 align-top text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                                                <div class="flex items-center justify-end gap-2">
+                                                    <button type="button"
+                                                        data-ticket-id="${ticket.id}"
+                                                        data-kendala="${(ticket.keluhan || '').replace(/"/g, '&quot;')}"
+                                                        data-layanan-id="${ticket.id_layanan || ''}"
+                                                        onclick="handleOpenDisposisi(this)"
+                                                        class="px-3 py-1.5 rounded-lg border border-outline-variant/80 bg-surface-container-lowest hover:bg-surface-container-low text-on-surface font-semibold text-xs transition-colors flex items-center gap-1.5 shadow-xs"
+                                                        title="Disposisi ke teknisi lain atau ubah layanan">
+                                                        <span class="material-symbols-outlined text-[16px] text-on-surface-variant">swap_horiz</span>
+                                                        <span>Disposisi</span>
+                                                    </button>
+                                                    <form action="${ticket.selesai_url}" method="POST"
+                                                        onsubmit="return confirm('Apakah Anda yakin tugas pada tiket #${ticket.id} ini telah selesai dikerjakan?');"
+                                                        class="inline">
+                                                        <input type="hidden" name="_token" value="${csrfToken}">
+                                                        <button type="submit"
+                                                            class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-colors flex items-center gap-1.5"
+                                                            title="Tandai selesai &amp; tutup tiket">
+                                                            <span class="material-symbols-outlined text-[16px]">check_circle</span>
+                                                            <span>Selesai</span>
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        `;
+                                        tbody.prepend(tr);
+                                    }
+                                });
+                            } else {
+                                checkEmptyState();
+                            }
+                        }
+                    }
+
+                    // 2. Pembaruan Badge Layanan pada Baris yang Sedang Tampil
+                    if (data.recent_service_updates && data.recent_service_updates.length > 0) {
+                        data.recent_service_updates.forEach(item => {
+                            const badge = document.getElementById('service-badge-' + item.id);
+                            if (badge && badge.textContent.trim() !== item.nama_layanan) {
+                                badge.textContent = item.nama_layanan;
+                            }
+                        });
                     }
                 })
                 .catch(() => {})
