@@ -182,6 +182,7 @@ class LivePollingTest extends TestCase
         $response->assertStatus(200)
             ->assertJsonStructure([
                 'counts' => [
+                    'total',
                     'total_today',
                     'open',
                     'progress',
@@ -191,11 +192,16 @@ class LivePollingTest extends TestCase
                 ],
                 'has_new',
                 'new_tickets',
+                'reopened_tickets',
+                'my_active_tickets',
+                'recent_service_updates',
             ]);
 
         $this->assertTrue($response->json('has_new'));
         $this->assertCount(1, $response->json('new_tickets'));
         $this->assertEquals($openTicket->id, $response->json('new_tickets.0.id'));
+        $this->assertIsArray($response->json('my_active_tickets'));
+        $this->assertIsArray($response->json('recent_service_updates'));
     }
 
     /**
@@ -250,12 +256,17 @@ class LivePollingTest extends TestCase
                 ],
                 'has_new',
                 'new_tickets',
+                'reopened_tickets',
+                'my_active_tickets',
+                'recent_service_updates',
                 'has_new_assigned',
                 'new_assigned_count',
             ]);
 
         $this->assertEquals(1, $response->json('counts.unread_notif'));
         $this->assertEquals(1, $response->json('counts.tugas_saya'));
+        $this->assertCount(1, $response->json('my_active_tickets'));
+        $this->assertEquals($this->ticket->id, $response->json('my_active_tickets.0.id'));
     }
 
     /**
@@ -293,6 +304,7 @@ class LivePollingTest extends TestCase
                         'status',
                     ]
                 ],
+                'recent_service_updates',
             ]);
 
         // Verifikasi tidak ada tautan chat pada data new_tickets untuk admin (Read-Only)

@@ -115,4 +115,25 @@ class StafDisposisiTest extends TestCase
 
         $response->assertSessionHasErrors(['id_layanan']);
     }
+
+    public function test_staf_tiket_saya_renders_disposisi_button_with_special_characters(): void
+    {
+        $specialTicket = Ticket::create([
+            'user_id' => $this->stafPengirim->id,
+            'nomor_wa' => '081234567891',
+            'nama_pemohon' => 'Siti Rohmah',
+            'keluhan' => "Koneksi LAN putus total.\nMohon dicek \"segera\" karena rapat dinas.",
+            'id_layanan' => $this->layananLama->id,
+            'status' => 'progress',
+            'assigned_at' => now(),
+        ]);
+
+        $response = $this->actingAs($this->stafPengirim)
+            ->get(route('staf.tiket-saya'));
+
+        $response->assertStatus(200);
+        $response->assertSee('data-ticket-id="' . $specialTicket->id . '"', false);
+        $response->assertSee('onclick="handleOpenDisposisi(this)"', false);
+        $response->assertSee('id="disposisiModal"', false);
+    }
 }

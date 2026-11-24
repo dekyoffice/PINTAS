@@ -72,7 +72,7 @@ class FrontdeskTest extends TestCase
         $response->assertStatus(200);
         $response->assertSee('Monitoring Staf Bidang');
         $response->assertSee('data-ticket-id="' . $multilineTicket->id . '"', false);
-        $response->assertSee('data-staff-name="' . $this->stafUser->name . '"', false);
+        $response->assertSee('data-staff-name="' . e($this->stafUser->name) . '"', false);
         $response->assertSee('Tarik Tiket');
     }
 
