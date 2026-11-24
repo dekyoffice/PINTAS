@@ -155,7 +155,7 @@
                                         {{ $ticket->keluhan }}
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap">
-                                        <span
+                                        <span id="service-badge-{{ $ticket->id }}"
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
                                             {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
@@ -207,7 +207,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr>
+                                <tr id="staf-empty-row">
                                     <td colspan="7" class="py-12 text-center text-on-surface-variant">
                                         <div class="flex flex-col items-center justify-center">
                                             <div
@@ -394,6 +394,7 @@
                         showToast(`${data.new_tickets.length} tiket baru masuk ke antrean umum.`);
 
                         if (!isFiltering) {
+                            document.getElementById('staf-empty-row')?.remove();
                             const tbody = document.getElementById('staf-ticket-table-body');
                             if (tbody) {
                                 data.new_tickets.forEach(ticket => {
@@ -402,7 +403,7 @@
 
                                     const tr = document.createElement('tr');
                                     tr.id = 'staf-row-' + ticket.id;
-                                    tr.className = 'hover:bg-primary/5 hover:border-l-primary cursor-pointer group bg-blue-50/30 transition-all duration-300';
+                                    tr.className = 'hover:bg-primary/5 hover:border-l-primary cursor-pointer group';
                                     tr.onclick = () => window.location = ticket.chat_url;
                                     tr.innerHTML = `
                                         <td class="py-4 px-5 whitespace-nowrap font-bold text-primary">#${ticket.id}</td>
@@ -414,7 +415,7 @@
                                         </td>
                                         <td class="py-4 px-5 text-on-surface max-w-xs truncate" title="${ticket.keluhan}">${ticket.keluhan}</td>
                                         <td class="py-4 px-5 whitespace-nowrap">
-                                            <span class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">${ticket.layanan}</span>
+                                            <span id="service-badge-${ticket.id}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">${ticket.layanan}</span>
                                         </td>
                                         <td class="py-4 px-5 whitespace-nowrap">
                                             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
@@ -440,6 +441,64 @@
                                 });
                             }
                         }
+                    }
+
+                    // 1. Penanganan Tiket Ditarik / Re-opened ke Antrean Terbuka
+                    if (data.reopened_tickets && data.reopened_tickets.length > 0 && !isFiltering) {
+                        const tbody = document.getElementById('staf-ticket-table-body');
+                        if (tbody) {
+                            document.getElementById('staf-empty-row')?.remove();
+                            data.reopened_tickets.forEach(ticket => {
+                                if (document.getElementById('staf-row-' + ticket.id)) return;
+                                const tr = document.createElement('tr');
+                                tr.id = 'staf-row-' + ticket.id;
+                                tr.className = 'hover:bg-primary/5 hover:border-l-primary cursor-pointer group';
+                                tr.onclick = () => window.location = ticket.chat_url;
+                                tr.innerHTML = `
+                                    <td class="py-4 px-5 whitespace-nowrap font-bold text-primary">#${ticket.id}</td>
+                                    <td class="py-4 px-5 whitespace-nowrap text-on-surface">
+                                        <div class="flex flex-col">
+                                            <span class="font-medium">${ticket.nama_pemohon}</span>
+                                            <span class="text-xs text-on-surface-variant">${ticket.nomor_wa}</span>
+                                        </div>
+                                    </td>
+                                    <td class="py-4 px-5 text-on-surface max-w-xs truncate" title="${ticket.keluhan}">${ticket.keluhan}</td>
+                                    <td class="py-4 px-5 whitespace-nowrap">
+                                        <span id="service-badge-${ticket.id}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">${ticket.layanan}</span>
+                                    </td>
+                                    <td class="py-4 px-5 whitespace-nowrap">
+                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                            <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open
+                                        </span>
+                                    </td>
+                                    <td class="py-4 px-5 whitespace-nowrap text-on-surface-variant text-xs">${ticket.created_at_human}</td>
+                                    <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                                        <form action="${ticket.ambil_url}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mengambil tiket #${ticket.id} ini?');" class="inline">
+                                            <input type="hidden" name="_token" value="${csrfToken}">
+                                            <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-medium rounded-lg shadow-sm transition-colors" title="Ambil Tiket">
+                                                <span class="material-symbols-outlined text-[16px]">touch_app</span>
+                                                <span>Ambil Tiket</span>
+                                            </button>
+                                            <button type="button" onclick="openLayananModal(${ticket.id}, '${ticket.id_layanan || ''}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-outline-variant/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-medium rounded-lg shadow-xs transition-colors" title="Ubah Layanan">
+                                                <span class="material-symbols-outlined text-[16px]">label</span>
+                                                <span class="hidden sm:inline">Ubah Layanan</span>
+                                            </button>
+                                        </form>
+                                    </td>
+                                `;
+                                tbody.prepend(tr);
+                            });
+                        }
+                    }
+
+                    // 2. Pembaruan Badge Layanan pada Baris yang Sedang Tampil
+                    if (data.recent_service_updates && data.recent_service_updates.length > 0) {
+                        data.recent_service_updates.forEach(item => {
+                            const badge = document.getElementById('service-badge-' + item.id);
+                            if (badge && badge.textContent.trim() !== item.nama_layanan) {
+                                badge.textContent = item.nama_layanan;
+                            }
+                        });
                     }
                 })
                 .catch(() => {})
