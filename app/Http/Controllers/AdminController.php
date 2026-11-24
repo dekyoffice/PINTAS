@@ -358,10 +358,20 @@ class AdminController extends Controller
             ];
         });
 
+        $recentServiceUpdates = Ticket::with('layanan')
+            ->where('updated_at', '>=', now()->subMinutes(10))
+            ->get(['id', 'id_layanan'])
+            ->map(fn($t) => [
+                'id' => $t->id,
+                'id_layanan' => $t->id_layanan,
+                'nama_layanan' => $t->layanan->nama_layanan ?? 'Umum',
+            ]);
+
         return response()->json([
             'counts' => $counts,
             'has_new' => $newTickets->isNotEmpty(),
             'new_tickets' => $newTickets,
+            'recent_service_updates' => $recentServiceUpdates,
         ]);
     }
 }
