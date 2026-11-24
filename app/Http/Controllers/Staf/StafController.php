@@ -341,10 +341,68 @@ class StafController extends Controller
             ->where('status', 'progress')
             ->get();
 
+        $myActiveTickets = Ticket::with('layanan')
+            ->where('user_id', $user->id)
+            ->where('status', 'progress')
+            ->latest('assigned_at')
+            ->get()
+            ->map(function ($t) {
+                return [
+                    'id' => $t->id,
+                    'nama_pemohon' => $t->nama_pemohon ?? 'Pemohon',
+                    'nomor_wa' => $t->nomor_wa ?? '-',
+                    'keluhan' => $t->keluhan,
+                    'nama_layanan' => $t->layanan->nama_layanan ?? 'Umum',
+                    'id_layanan' => $t->id_layanan,
+                    'assigned_at_diff' => $t->assigned_at ? $t->assigned_at->diffForHumans() : '-',
+                    'assigned_at_formatted' => $t->assigned_at ? $t->assigned_at->format('d M Y, H:i') : '-',
+                    'chat_url' => route('staf.tickets.chat', $t->id),
+                    'selesai_url' => route('staf.tickets.selesai', $t->id),
+                    'disposisi_data' => [
+                        'id' => $t->id,
+                        'keluhan' => $t->keluhan,
+                        'id_layanan' => $t->id_layanan,
+                    ],
+                ];
+            });
+
+        $recentServiceUpdates = Ticket::with('layanan')
+            ->where('updated_at', '>=', now()->subMinutes(10))
+            ->get(['id', 'id_layanan'])
+            ->map(fn($t) => [
+                'id' => $t->id,
+                'id_layanan' => $t->id_layanan,
+                'nama_layanan' => $t->layanan->nama_layanan ?? 'Umum',
+            ]);
+
+        $reopenedTickets = Ticket::with('layanan')
+            ->where('id', '<=', $lastTicketId)
+            ->where('status', 'open')
+            ->where('updated_at', '>=', now()->subMinutes(2))
+            ->latest('updated_at')
+            ->get()
+            ->map(function ($ticket) {
+                return [
+                    'id' => $ticket->id,
+                    'nama_pemohon' => $ticket->nama_pemohon ?? 'Pemohon',
+                    'nomor_wa' => $ticket->nomor_wa ?? '-',
+                    'keluhan' => $ticket->keluhan,
+                    'layanan' => $ticket->layanan->nama_layanan ?? 'Umum',
+                    'id_layanan' => $ticket->id_layanan,
+                    'status' => $ticket->status,
+                    'created_at_human' => $ticket->created_at ? $ticket->created_at->diffForHumans() : 'baru saja',
+                    'chat_url' => route('staf.tickets.chat', $ticket->id),
+                    'ambil_url' => route('staf.tickets.ambil', $ticket->id),
+                ];
+            });
+
         return response()->json([
             'counts' => $counts,
             'has_new' => $newTickets->isNotEmpty(),
             'new_tickets' => $newTickets,
+            'reopened_tickets' => $reopenedTickets,
+            'my_active_tickets' => $myActiveTickets,
+            'recent_service_updates' => $recentServiceUpdates,
             'has_new_assigned' => $newAssigned->isNotEmpty(),
             'new_assigned_count' => $newAssigned->count(),
         ]);
