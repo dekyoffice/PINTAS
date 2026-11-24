@@ -417,6 +417,7 @@ class FrontdeskController extends Controller
         $lastTicketId = (int) $request->query('last_ticket_id', 0);
 
         $counts = [
+            'total' => Ticket::count(),
             'total_today' => Ticket::whereDate('created_at', today())->count(),
             'open' => Ticket::where('status', 'open')->count(),
             'progress' => Ticket::where('status', 'progress')->count(),
@@ -440,8 +441,60 @@ class FrontdeskController extends Controller
                     'id_layanan' => $t->id_layanan,
                     'status' => $t->status,
                     'created_at_formatted' => $t->created_at ? $t->created_at->format('d M Y, H:i') : '-',
-                    'time_diff' => $t->created_at ? $t->created_at->diffForHumans() : '-',
+                    'time_diff' => $t->created_at ? $t->created_at->diffForHumans() : 'baru saja',
                     'chat_url' => route('frontdesk.tickets.chat', $t->id),
+                    'ambil_url' => route('frontdesk.tickets.ambil', $t->id),
+                ];
+            });
+
+        $myActiveTickets = Ticket::with('layanan')
+            ->where('user_id', $user->id)
+            ->where('status', 'progress')
+            ->latest('assigned_at')
+            ->get()
+            ->map(function ($t) {
+                return [
+                    'id' => $t->id,
+                    'nama_pemohon' => $t->nama_pemohon ?? 'Pemohon',
+                    'nomor_wa' => $t->nomor_wa ?? '-',
+                    'keluhan' => $t->keluhan,
+                    'nama_layanan' => $t->layanan->nama_layanan ?? 'Umum',
+                    'id_layanan' => $t->id_layanan,
+                    'assigned_at_diff' => $t->assigned_at ? $t->assigned_at->diffForHumans() : '-',
+                    'assigned_at_formatted' => $t->assigned_at ? $t->assigned_at->format('d M Y, H:i') : '-',
+                    'chat_url' => route('frontdesk.tickets.chat', $t->id),
+                    'selesai_url' => route('frontdesk.tickets.selesai', $t->id),
+                ];
+            });
+
+        $recentServiceUpdates = Ticket::with('layanan')
+            ->where('updated_at', '>=', now()->subMinutes(10))
+            ->get(['id', 'id_layanan'])
+            ->map(fn($t) => [
+                'id' => $t->id,
+                'id_layanan' => $t->id_layanan,
+                'nama_layanan' => $t->layanan->nama_layanan ?? 'Umum',
+            ]);
+
+        $reopenedTickets = Ticket::with(['layanan', 'user'])
+            ->where('id', '<=', $lastTicketId)
+            ->where('status', 'open')
+            ->where('updated_at', '>=', now()->subMinutes(2))
+            ->latest('updated_at')
+            ->get()
+            ->map(function ($t) {
+                return [
+                    'id' => $t->id,
+                    'nama_pemohon' => e($t->nama_pemohon),
+                    'nomor_wa' => $t->nomor_wa,
+                    'keluhan' => e($t->keluhan),
+                    'nama_layanan' => $t->layanan->nama_layanan ?? 'Umum',
+                    'id_layanan' => $t->id_layanan,
+                    'status' => $t->status,
+                    'created_at_formatted' => $t->created_at ? $t->created_at->format('d M Y, H:i') : '-',
+                    'time_diff' => $t->created_at ? $t->created_at->diffForHumans() : 'baru saja',
+                    'chat_url' => route('frontdesk.tickets.chat', $t->id),
+                    'ambil_url' => route('frontdesk.tickets.ambil', $t->id),
                 ];
             });
 
@@ -450,6 +503,9 @@ class FrontdeskController extends Controller
             'has_new' => $newTickets->isNotEmpty(),
             'new_count' => $newTickets->count(),
             'new_tickets' => $newTickets,
+            'reopened_tickets' => $reopenedTickets,
+            'my_active_tickets' => $myActiveTickets,
+            'recent_service_updates' => $recentServiceUpdates,
         ]);
     }
 
