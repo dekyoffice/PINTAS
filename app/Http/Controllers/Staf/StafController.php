@@ -396,6 +396,15 @@ class StafController extends Controller
                 ];
             });
 
+        $recentProgressUpdates = Ticket::where('status', 'progress')
+            ->where('assigned_at', '>=', now()->subMinutes(10))
+            ->get(['id', 'status', 'user_id', 'id_layanan'])
+            ->map(fn($t) => [
+                'id' => $t->id,
+                'status' => $t->status,
+                'id_layanan' => $t->id_layanan,
+            ]);
+
         return response()->json([
             'counts' => $counts,
             'has_new' => $newTickets->isNotEmpty(),
@@ -403,6 +412,7 @@ class StafController extends Controller
             'reopened_tickets' => $reopenedTickets,
             'my_active_tickets' => $myActiveTickets,
             'recent_service_updates' => $recentServiceUpdates,
+            'recent_progress_updates' => $recentProgressUpdates,
             'has_new_assigned' => $newAssigned->isNotEmpty(),
             'new_assigned_count' => $newAssigned->count(),
         ]);
