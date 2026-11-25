@@ -180,7 +180,7 @@
                                         </div>
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap">
-                                        <span
+                                        <span id="service-badge-{{ $ticket->id }}"
                                             class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
                                             {{ $ticket->layanan->nama_layanan ?? 'Umum' }}
                                         </span>
@@ -437,10 +437,15 @@
                         }
                     });
 
-                    // 2. Tambahkan tiket yang baru diambil oleh staf bidang secara real-time
+                    // 2. Tambahkan tiket yang baru diambil oleh staf bidang secara real-time atau perbarui badge layanan
                     data.active_tickets.forEach(ticket => {
                         let existingRow = document.getElementById(`monitoring-row-${ticket.id}`);
-                        if (!existingRow) {
+                        if (existingRow) {
+                            const badge = document.getElementById(`service-badge-${ticket.id}`);
+                            if (badge && badge.textContent.trim() !== ticket.nama_layanan) {
+                                badge.textContent = ticket.nama_layanan;
+                            }
+                        } else {
                             // Hapus baris empty state jika ada
                             const emptyRow = tbody.querySelector('td[colspan="6"]');
                             if (emptyRow && emptyRow.parentElement) {
@@ -485,7 +490,7 @@
                                     </div>
                                 </td>
                                 <td class="py-4 px-5 whitespace-nowrap">
-                                    <span class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
+                                    <span id="service-badge-${ticket.id}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">
                                         ${escapeMonitoringHtml(ticket.nama_layanan)}
                                     </span>
                                 </td>
