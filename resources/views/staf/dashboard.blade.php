@@ -162,17 +162,17 @@
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         @if($ticket->status === 'open')
-                                            <span
+                                            <span id="status-badge-{{ $ticket->id }}"
                                                 class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open
                                             </span>
                                         @elseif($ticket->status === 'progress')
-                                            <span
+                                            <span id="status-badge-{{ $ticket->id }}"
                                                 class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> In Progress
                                             </span>
                                         @else
-                                            <span
+                                            <span id="status-badge-{{ $ticket->id }}"
                                                 class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai
                                             </span>
@@ -181,7 +181,7 @@
                                     <td class="py-4 px-5 whitespace-nowrap text-on-surface-variant text-xs">
                                         {{ $ticket->created_at->diffForHumans() }}
                                     </td>
-                                    <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                                    <td id="action-cell-{{ $ticket->id }}" class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
                                         @if($ticket->status === 'open')
                                             <form action="{{ route('staf.tickets.ambil', $ticket) }}" method="POST"
                                                 onsubmit="return confirm('Apakah Anda yakin ingin mengambil tiket #{{ $ticket->id }} ini?');"
@@ -418,12 +418,12 @@
                                             <span id="service-badge-${ticket.id}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">${ticket.layanan}</span>
                                         </td>
                                         <td class="py-4 px-5 whitespace-nowrap">
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                            <span id="status-badge-${ticket.id}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open
                                             </span>
                                         </td>
                                         <td class="py-4 px-5 whitespace-nowrap text-on-surface-variant text-xs">${ticket.created_at_human}</td>
-                                        <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                                        <td id="action-cell-${ticket.id}" class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
                                             <form action="${ticket.ambil_url}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mengambil tiket #${ticket.id} ini?');" class="inline">
                                                 <input type="hidden" name="_token" value="${csrfToken}">
                                                 <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-medium rounded-lg shadow-sm transition-colors" title="Ambil Tiket">
@@ -449,7 +449,34 @@
                         if (tbody) {
                             document.getElementById('staf-empty-row')?.remove();
                             data.reopened_tickets.forEach(ticket => {
-                                if (document.getElementById('staf-row-' + ticket.id)) return;
+                                const openActionsHtml = `
+                                    <form action="${ticket.ambil_url}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mengambil tiket #${ticket.id} ini?');" class="inline">
+                                        <input type="hidden" name="_token" value="${csrfToken}">
+                                        <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-medium rounded-lg shadow-sm transition-colors" title="Ambil Tiket">
+                                            <span class="material-symbols-outlined text-[16px]">touch_app</span>
+                                            <span>Ambil Tiket</span>
+                                        </button>
+                                        <button type="button" onclick="openLayananModal(${ticket.id}, '${ticket.id_layanan || ''}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-outline-variant/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-medium rounded-lg shadow-xs transition-colors" title="Ubah Layanan">
+                                            <span class="material-symbols-outlined text-[16px]">label</span>
+                                            <span class="hidden sm:inline">Ubah Layanan</span>
+                                        </button>
+                                    </form>
+                                `;
+
+                                const existingRow = document.getElementById('staf-row-' + ticket.id);
+                                if (existingRow) {
+                                    const statusBadge = document.getElementById('status-badge-' + ticket.id);
+                                    if (statusBadge && !statusBadge.innerHTML.includes('Open')) {
+                                        statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200';
+                                        statusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open';
+                                    }
+                                    const actionCell = document.getElementById('action-cell-' + ticket.id);
+                                    if (actionCell && !actionCell.querySelector('form')) {
+                                        actionCell.innerHTML = openActionsHtml;
+                                    }
+                                    return;
+                                }
+
                                 const tr = document.createElement('tr');
                                 tr.id = 'staf-row-' + ticket.id;
                                 tr.className = 'hover:bg-primary/5 hover:border-l-primary cursor-pointer group';
@@ -467,23 +494,13 @@
                                         <span id="service-badge-${ticket.id}" class="inline-flex items-center px-2.5 py-1 rounded bg-surface-container text-on-surface font-label-sm text-label-sm font-medium">${ticket.layanan}</span>
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap">
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                        <span id="status-badge-${ticket.id}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                                             <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open
                                         </span>
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap text-on-surface-variant text-xs">${ticket.created_at_human}</td>
-                                    <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
-                                        <form action="${ticket.ambil_url}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin mengambil tiket #${ticket.id} ini?');" class="inline">
-                                            <input type="hidden" name="_token" value="${csrfToken}">
-                                            <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#1e3a8a] hover:bg-[#172554] text-white text-xs font-medium rounded-lg shadow-sm transition-colors" title="Ambil Tiket">
-                                                <span class="material-symbols-outlined text-[16px]">touch_app</span>
-                                                <span>Ambil Tiket</span>
-                                            </button>
-                                            <button type="button" onclick="openLayananModal(${ticket.id}, '${ticket.id_layanan || ''}')" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 border border-outline-variant/60 text-on-surface-variant hover:text-on-surface hover:bg-surface-container text-xs font-medium rounded-lg shadow-xs transition-colors" title="Ubah Layanan">
-                                                <span class="material-symbols-outlined text-[16px]">label</span>
-                                                <span class="hidden sm:inline">Ubah Layanan</span>
-                                            </button>
-                                        </form>
+                                    <td id="action-cell-${ticket.id}" class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
+                                        ${openActionsHtml}
                                     </td>
                                 `;
                                 tbody.prepend(tr);
@@ -497,6 +514,22 @@
                             const badge = document.getElementById('service-badge-' + item.id);
                             if (badge && badge.textContent.trim() !== item.nama_layanan) {
                                 badge.textContent = item.nama_layanan;
+                            }
+                        });
+                    }
+
+                    // 3. Pembaruan Status Real-Time: Tiket yang Diambil Petugas Lain
+                    if (data.recent_progress_updates && data.recent_progress_updates.length > 0) {
+                        data.recent_progress_updates.forEach(item => {
+                            const statusBadge = document.getElementById('status-badge-' + item.id);
+                            if (statusBadge && !statusBadge.innerHTML.includes('In Progress')) {
+                                statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+                                statusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> In Progress';
+                            }
+
+                            const actionCell = document.getElementById('action-cell-' + item.id);
+                            if (actionCell) {
+                                actionCell.innerHTML = '';
                             }
                         });
                     }
