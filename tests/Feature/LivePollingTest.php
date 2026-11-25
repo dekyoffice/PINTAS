@@ -195,6 +195,7 @@ class LivePollingTest extends TestCase
                 'reopened_tickets',
                 'my_active_tickets',
                 'recent_service_updates',
+                'recent_progress_updates',
             ]);
 
         $this->assertTrue($response->json('has_new'));
@@ -202,6 +203,8 @@ class LivePollingTest extends TestCase
         $this->assertEquals($openTicket->id, $response->json('new_tickets.0.id'));
         $this->assertIsArray($response->json('my_active_tickets'));
         $this->assertIsArray($response->json('recent_service_updates'));
+        $this->assertIsArray($response->json('recent_progress_updates'));
+        $this->assertEquals($this->ticket->id, $response->json('recent_progress_updates.0.id'));
     }
 
     /**
@@ -259,6 +262,7 @@ class LivePollingTest extends TestCase
                 'reopened_tickets',
                 'my_active_tickets',
                 'recent_service_updates',
+                'recent_progress_updates',
                 'has_new_assigned',
                 'new_assigned_count',
             ]);
@@ -267,6 +271,8 @@ class LivePollingTest extends TestCase
         $this->assertEquals(1, $response->json('counts.tugas_saya'));
         $this->assertCount(1, $response->json('my_active_tickets'));
         $this->assertEquals($this->ticket->id, $response->json('my_active_tickets.0.id'));
+        $this->assertIsArray($response->json('recent_progress_updates'));
+        $this->assertEquals($this->ticket->id, $response->json('recent_progress_updates.0.id'));
     }
 
     /**
@@ -323,5 +329,38 @@ class LivePollingTest extends TestCase
             ->getJson(route('admin.check-updates'));
 
         $response->assertStatus(403);
+    }
+
+    /**
+     * Test tampilan dashboard & monitoring memuat ID target sinkronisasi real-time
+     */
+    public function test_dashboards_render_realtime_target_ids(): void
+    {
+        $openTicket = Ticket::create([
+            'nomor_wa' => '081111111111',
+            'nama_pemohon' => 'Siti Open',
+            'keluhan' => 'Kendala akses website',
+            'id_layanan' => $this->layanan->id,
+            'status' => 'open',
+        ]);
+
+        // 1. Staf Dashboard
+        $stafRes = $this->actingAs($this->stafUser)->get(route('staf.dashboard'));
+        $stafRes->assertStatus(200);
+        $stafRes->assertSee('id="status-badge-' . $openTicket->id . '"', false);
+        $stafRes->assertSee('id="action-cell-' . $openTicket->id . '"', false);
+        $stafRes->assertSee('id="service-badge-' . $openTicket->id . '"', false);
+
+        // 2. Frontdesk Dashboard
+        $fdRes = $this->actingAs($this->frontDeskUser)->get(route('frontdesk.index'));
+        $fdRes->assertStatus(200);
+        $fdRes->assertSee('id="status-badge-' . $openTicket->id . '"', false);
+        $fdRes->assertSee('id="action-cell-' . $openTicket->id . '"', false);
+        $fdRes->assertSee('id="service-badge-' . $openTicket->id . '"', false);
+
+        // 3. Frontdesk Monitoring
+        $monRes = $this->actingAs($this->frontDeskUser)->get(route('frontdesk.monitoring'));
+        $monRes->assertStatus(200);
+        $monRes->assertSee('id="service-badge-' . $this->ticket->id . '"', false);
     }
 }
