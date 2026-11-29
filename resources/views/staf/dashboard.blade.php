@@ -289,7 +289,7 @@
     <script>
         // Layanan Modal
         function openLayananModal(ticketId, currentLayananId) {
-            document.getElementById('layananForm').action = '/frontdesk/tickets/' + ticketId + '/ubah-layanan';
+            document.getElementById('layananForm').action = '/staf/tickets/' + ticketId + '/ubah-layanan';
             if (currentLayananId) {
                 document.getElementById('id_layanan').value = currentLayananId;
             }
@@ -508,12 +508,33 @@
                         }
                     }
 
-                    // 2. Pembaruan Badge Layanan pada Baris yang Sedang Tampil
+                    // 2. Pembaruan Badge Layanan, Status (In Progress / Selesai) pada Baris yang Sedang Tampil
                     if (data.recent_service_updates && data.recent_service_updates.length > 0) {
                         data.recent_service_updates.forEach(item => {
                             const badge = document.getElementById('service-badge-' + item.id);
                             if (badge && badge.textContent.trim() !== item.nama_layanan) {
                                 badge.textContent = item.nama_layanan;
+                            }
+
+                            const statusBadge = document.getElementById('status-badge-' + item.id);
+                            const actionCell = document.getElementById('action-cell-' + item.id);
+
+                            if (item.status === 'progress') {
+                                if (statusBadge && !statusBadge.innerHTML.includes('In Progress')) {
+                                    statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200';
+                                    statusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> In Progress';
+                                }
+                                if (actionCell) {
+                                    actionCell.innerHTML = '';
+                                }
+                            } else if (item.status === 'selesai') {
+                                if (statusBadge && !statusBadge.innerHTML.includes('Selesai')) {
+                                    statusBadge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200';
+                                    statusBadge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai';
+                                }
+                                if (actionCell) {
+                                    actionCell.innerHTML = '';
+                                }
                             }
                         });
                     }

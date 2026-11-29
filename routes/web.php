@@ -5,11 +5,21 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AdminController;
 
 Route::get('/', function () {
+    if (auth()->check()) {
+        return match (auth()->user()->role) {
+            'admin' => redirect()->route('admin.dashboard'),
+            'front_desk' => redirect()->route('frontdesk.dashboard'),
+            default => redirect()->route('staf.dashboard'),
+        };
+    }
+
     return redirect()->route('login');
 });
 
-Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-Route::post('/login', [AuthController::class, 'login']);
+Route::middleware(['guest'])->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login']);
+});
 Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
 // Webhook WhatsApp (Foonte) - Akses publik tanpa auth
@@ -17,7 +27,7 @@ Route::post('/webhook/whatsapp', [\App\Http\Controllers\Api\WhatsAppWebhookContr
 
 Route::middleware(['auth'])->group(function () {
     // Admin Routes
-    Route::prefix('admin')->name('admin.')->group(function () {
+    Route::prefix('admin')->name('admin.')->middleware(['role:admin'])->group(function () {
         Route::get('/dashboard', [AdminController::class, 'dashboard'])->name('dashboard');
         // Manajemen Users
         Route::resource('users', AdminController::class);
@@ -39,7 +49,7 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Front Desk Routes
-    Route::prefix('frontdesk')->name('frontdesk.')->group(function () {
+    Route::prefix('frontdesk')->name('frontdesk.')->middleware(['role:front_desk'])->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'index'])->name('dashboard');
         Route::get('/', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'index'])->name('index');
         Route::get('/check-updates', [\App\Http\Controllers\Frontdesk\FrontdeskController::class, 'checkUpdates'])->name('check-updates');
@@ -59,10 +69,11 @@ Route::middleware(['auth'])->group(function () {
     });
 
     // Staf Bidang Routes
-    Route::prefix('staf')->name('staf.')->group(function () {
+    Route::prefix('staf')->name('staf.')->middleware(['role:staf_bidang'])->group(function () {
         Route::get('/dashboard', [\App\Http\Controllers\Staf\StafController::class, 'dashboard'])->name('dashboard');
         Route::get('/check-updates', [\App\Http\Controllers\Staf\StafController::class, 'checkUpdates'])->name('check-updates');
         Route::post('/tickets/{ticket}/ambil', [\App\Http\Controllers\Staf\StafController::class, 'ambilTiket'])->name('tickets.ambil');
+        Route::post('/tickets/{ticket}/ubah-layanan', [\App\Http\Controllers\Staf\StafController::class, 'ubahLayanan'])->name('tickets.ubah-layanan');
         Route::get('/tiket-saya', [\App\Http\Controllers\Staf\StafController::class, 'tiketSaya'])->name('tiket-saya');
         Route::post('/tickets/{ticket}/disposisi', [\App\Http\Controllers\Staf\StafController::class, 'disposisi'])->name('tickets.disposisi');
         Route::post('/tickets/{ticket}/selesai', [\App\Http\Controllers\Staf\StafController::class, 'selesai'])->name('tickets.selesai');

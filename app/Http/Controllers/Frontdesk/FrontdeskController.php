@@ -467,13 +467,19 @@ class FrontdeskController extends Controller
                 ];
             });
 
-        $recentServiceUpdates = Ticket::with('layanan')
+        $recentServiceUpdates = Ticket::with(['layanan', 'user.bidangStaf'])
             ->where('updated_at', '>=', now()->subMinutes(10))
-            ->get(['id', 'id_layanan'])
+            ->get(['id', 'id_layanan', 'status', 'user_id'])
             ->map(fn($t) => [
                 'id' => $t->id,
                 'id_layanan' => $t->id_layanan,
                 'nama_layanan' => $t->layanan->nama_layanan ?? 'Umum',
+                'status' => $t->status,
+                'staff_name' => $t->user ? e($t->user->name) : null,
+                'staff_initials' => $t->user ? e(strtoupper(substr($t->user->name, 0, 2))) : '--',
+                'staff_bidang' => $t->user
+                    ? e($t->user->bidangStaf->nama_bidang ?? ($t->user->role === 'front_desk' ? 'Front Desk' : 'Staf Bidang'))
+                    : 'Antrean Masuk',
             ]);
 
         $reopenedTickets = Ticket::with(['layanan', 'user'])

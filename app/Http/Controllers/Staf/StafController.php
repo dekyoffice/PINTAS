@@ -366,13 +366,19 @@ class StafController extends Controller
                 ];
             });
 
-        $recentServiceUpdates = Ticket::with('layanan')
+        $recentServiceUpdates = Ticket::with(['layanan', 'user.bidangStaf'])
             ->where('updated_at', '>=', now()->subMinutes(10))
-            ->get(['id', 'id_layanan'])
+            ->get(['id', 'id_layanan', 'status', 'user_id'])
             ->map(fn($t) => [
                 'id' => $t->id,
                 'id_layanan' => $t->id_layanan,
                 'nama_layanan' => $t->layanan->nama_layanan ?? 'Umum',
+                'status' => $t->status,
+                'staff_name' => $t->user ? e($t->user->name) : null,
+                'staff_initials' => $t->user ? e(strtoupper(substr($t->user->name, 0, 2))) : '--',
+                'staff_bidang' => $t->user
+                    ? e($t->user->bidangStaf->nama_bidang ?? ($t->user->role === 'front_desk' ? 'Front Desk' : 'Staf Bidang'))
+                    : 'Antrean Masuk',
             ]);
 
         $reopenedTickets = Ticket::with('layanan')
@@ -467,6 +473,33 @@ class StafController extends Controller
 
         return redirect()->route('staf.tickets.chat', $ticket->id)
             ->with('success', 'Pesan balasan' . ($filePath ? ' dan foto lampiran' : '') . ' berhasil terkirim ke WhatsApp pemohon.');
+    }
+
+    /**
+     * Ubah layanan tiket oleh Staf Bidang dari antrean dashboard umum
+     */
+    public function ubahLayanan(Request $request, Ticket $ticket): \Illuminate\Http\RedirectResponse
+    {
+        $request->validate([
+            'id_layanan' => 'required|exists:layanan,id',
+        ], [
+            'id_layanan.required' => 'Layanan wajib dipilih.',
+            'id_layanan.exists' => 'Layanan yang dipilih tidak valid.',
+        ]);
+
+        DB::transaction(function () use ($request, $ticket) {
+            $ticket->update([
+                'id_layanan' => $request->id_layanan,
+            ]);
+
+            RiwayatTiket::create([
+                'ticket_id' => $ticket->id,
+                'user_id' => Auth::id(),
+                'aksi' => 'update_label',
+            ]);
+        });
+
+        return back()->with('success', "Layanan tiket #{$ticket->id} berhasil diperbarui.");
     }
 
     /**

@@ -203,6 +203,10 @@ class LivePollingTest extends TestCase
         $this->assertEquals($openTicket->id, $response->json('new_tickets.0.id'));
         $this->assertIsArray($response->json('my_active_tickets'));
         $this->assertIsArray($response->json('recent_service_updates'));
+        $this->assertArrayHasKey('status', $response->json('recent_service_updates.0'));
+        $this->assertArrayHasKey('staff_name', $response->json('recent_service_updates.0'));
+        $this->assertArrayHasKey('staff_initials', $response->json('recent_service_updates.0'));
+        $this->assertArrayHasKey('staff_bidang', $response->json('recent_service_updates.0'));
         $this->assertIsArray($response->json('recent_progress_updates'));
         $this->assertEquals($this->ticket->id, $response->json('recent_progress_updates.0.id'));
     }
@@ -271,6 +275,8 @@ class LivePollingTest extends TestCase
         $this->assertEquals(1, $response->json('counts.tugas_saya'));
         $this->assertCount(1, $response->json('my_active_tickets'));
         $this->assertEquals($this->ticket->id, $response->json('my_active_tickets.0.id'));
+        $this->assertArrayHasKey('status', $response->json('recent_service_updates.0'));
+        $this->assertArrayHasKey('staff_name', $response->json('recent_service_updates.0'));
         $this->assertIsArray($response->json('recent_progress_updates'));
         $this->assertEquals($this->ticket->id, $response->json('recent_progress_updates.0.id'));
     }
@@ -362,5 +368,37 @@ class LivePollingTest extends TestCase
         $monRes = $this->actingAs($this->frontDeskUser)->get(route('frontdesk.monitoring'));
         $monRes->assertStatus(200);
         $monRes->assertSee('id="service-badge-' . $this->ticket->id . '"', false);
+        $monRes->assertSee('id="staff-initial-' . $this->ticket->id . '"', false);
+        $monRes->assertSee('id="staff-name-' . $this->ticket->id . '"', false);
+        $monRes->assertSee('id="staff-bidang-' . $this->ticket->id . '"', false);
+        $monRes->assertSee('id="sla-badge-' . $this->ticket->id . '"', false);
+        $monRes->assertSee('id="sla-duration-' . $this->ticket->id . '"', false);
+        $monRes->assertSee('id="recall-btn-' . $this->ticket->id . '"', false);
+
+        // 4. Admin Dashboard (Read-Only)
+        $adminRes = $this->actingAs($this->adminUser)->get(route('admin.dashboard'));
+        $adminRes->assertStatus(200);
+        $adminRes->assertSee('id="admin-staff-cell-' . $this->ticket->id . '"', false);
+        $adminRes->assertSee('id="admin-status-badge-' . $this->ticket->id . '"', false);
+        $adminRes->assertSee('id="admin-service-badge-' . $this->ticket->id . '"', false);
+    }
+
+    /**
+     * Test recent_service_updates mencerminkan status selesai & perubahan kepemilikan staf
+     */
+    public function test_recent_service_updates_reflects_completed_and_disposisi_status(): void
+    {
+        $this->ticket->update(['status' => 'selesai']);
+
+        $fdRes = $this->actingAs($this->frontDeskUser)
+            ->getJson(route('frontdesk.check-updates', ['last_ticket_id' => 0]));
+        $fdRes->assertStatus(200);
+        $this->assertEquals('selesai', $fdRes->json('recent_service_updates.0.status'));
+
+        $adminRes = $this->actingAs($this->adminUser)
+            ->getJson(route('admin.check-updates', ['last_ticket_id' => 0]));
+        $adminRes->assertStatus(200);
+        $this->assertEquals('selesai', $adminRes->json('recent_service_updates.0.status'));
+        $this->assertEquals($this->stafUser->name, html_entity_decode($adminRes->json('recent_service_updates.0.staff_name'), ENT_QUOTES));
     }
 }

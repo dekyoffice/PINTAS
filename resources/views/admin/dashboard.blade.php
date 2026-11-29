@@ -225,7 +225,7 @@
                                     </td>
 
                                     <!-- 4. Staf Ditugaskan -->
-                                    <td class="py-4 px-5 whitespace-nowrap">
+                                    <td id="admin-staff-cell-{{ $ticket->id }}" class="py-4 px-5 whitespace-nowrap">
                                         @if($ticket->user)
                                             <div class="flex items-center gap-2.5">
                                                 <div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-sm font-bold text-xs shrink-0 shadow-xs">
@@ -254,15 +254,15 @@
                                     <!-- 5. Status -->
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         @if($ticket->status === 'open')
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
+                                            <span id="admin-status-badge-{{ $ticket->id }}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open
                                             </span>
                                         @elseif($ticket->status === 'progress')
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                                            <span id="admin-status-badge-{{ $ticket->id }}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> In Progress
                                             </span>
                                         @else
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                            <span id="admin-status-badge-{{ $ticket->id }}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai
                                             </span>
                                         @endif
@@ -368,6 +368,43 @@
                     }, 4000);
                 }
 
+                function buildAdminStaffHtml(ticket) {
+                    if (ticket.staff_name) {
+                        return `
+                            <div class="flex items-center gap-2.5">
+                                <div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-sm font-bold text-xs shrink-0 shadow-xs">
+                                    ${ticket.staff_initials}
+                                </div>
+                                <div class="flex flex-col min-w-0">
+                                    <span class="font-medium text-on-surface leading-tight truncate">${ticket.staff_name}</span>
+                                    <span class="text-[11px] text-on-surface-variant mt-0.5">${ticket.staff_bidang}</span>
+                                </div>
+                            </div>
+                        `;
+                    }
+                    return `
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center font-label-sm font-bold text-xs shrink-0">
+                                --
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="font-medium text-on-surface-variant leading-tight italic">Unassigned</span>
+                                <span class="text-[11px] text-amber-700 font-semibold mt-0.5">Antrean Masuk</span>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                function buildAdminStatusBadge(ticketId, status) {
+                    if (status === 'open') {
+                        return `<span id="admin-status-badge-${ticketId}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"><span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open</span>`;
+                    }
+                    if (status === 'progress') {
+                        return `<span id="admin-status-badge-${ticketId}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> In Progress</span>`;
+                    }
+                    return `<span id="admin-status-badge-${ticketId}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai</span>`;
+                }
+
                 function pollAdminDashboard() {
                     clearTimeout(pollTimer);
                     fetch(`{{ route('admin.check-updates') }}?last_ticket_id=${highestTicketId}`, {
@@ -407,53 +444,8 @@
                                     tr.className = 'hover:bg-primary/5 transition-colors ticket-row bg-blue-50/20';
                                     tr.setAttribute('data-service', ticket.id_layanan || '');
 
-                                    let staffHtml = '';
-                                    if (ticket.staff_name) {
-                                        staffHtml = `
-                                            <div class="flex items-center gap-2.5">
-                                                <div class="w-8 h-8 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center font-label-sm font-bold text-xs shrink-0 shadow-xs">
-                                                    ${ticket.staff_initials}
-                                                </div>
-                                                <div class="flex flex-col min-w-0">
-                                                    <span class="font-medium text-on-surface leading-tight truncate">${ticket.staff_name}</span>
-                                                    <span class="text-[11px] text-on-surface-variant mt-0.5">${ticket.staff_bidang}</span>
-                                                </div>
-                                            </div>
-                                        `;
-                                    } else {
-                                        staffHtml = `
-                                            <div class="flex items-center gap-2.5">
-                                                <div class="w-8 h-8 rounded-full bg-surface-container text-on-surface-variant flex items-center justify-center font-label-sm font-bold text-xs shrink-0">
-                                                    --
-                                                </div>
-                                                <div class="flex flex-col">
-                                                    <span class="font-medium text-on-surface-variant leading-tight italic">Unassigned</span>
-                                                    <span class="text-[11px] text-amber-700 font-semibold mt-0.5">Antrean Masuk</span>
-                                                </div>
-                                            </div>
-                                        `;
-                                    }
-
-                                    let statusHtml = '';
-                                    if (ticket.status === 'open') {
-                                        statusHtml = `
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-blue-600"></span> Open
-                                            </span>
-                                        `;
-                                    } else if (ticket.status === 'progress') {
-                                        statusHtml = `
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> In Progress
-                                            </span>
-                                        `;
-                                    } else {
-                                        statusHtml = `
-                                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Selesai
-                                            </span>
-                                        `;
-                                    }
+                                    const staffHtml = buildAdminStaffHtml(ticket);
+                                    const statusHtml = buildAdminStatusBadge(ticket.id, ticket.status);
 
                                     tr.innerHTML = `
                                         <td class="py-4 px-5 whitespace-nowrap">
@@ -478,7 +470,7 @@
                                                 ${ticket.nama_layanan}
                                             </span>
                                         </td>
-                                        <td class="py-4 px-5 whitespace-nowrap">${staffHtml}</td>
+                                        <td id="admin-staff-cell-${ticket.id}" class="py-4 px-5 whitespace-nowrap">${staffHtml}</td>
                                         <td class="py-4 px-5 whitespace-nowrap">${statusHtml}</td>
                                     `;
 
@@ -488,12 +480,25 @@
                             }
                         }
 
-                        // Pembaruan Badge Layanan pada Baris yang Sedang Tampil
+                        // Pembaruan Badge Layanan, Penanggung Jawab, & Status pada Baris yang Sedang Tampil
                         if (data.recent_service_updates && data.recent_service_updates.length > 0) {
                             data.recent_service_updates.forEach(item => {
                                 const badge = document.getElementById('admin-service-badge-' + item.id);
                                 if (badge && badge.textContent.trim() !== item.nama_layanan) {
                                     badge.textContent = item.nama_layanan;
+                                }
+
+                                const staffCell = document.getElementById('admin-staff-cell-' + item.id);
+                                if (staffCell) {
+                                    staffCell.innerHTML = buildAdminStaffHtml(item);
+                                }
+
+                                const statusBadge = document.getElementById('admin-status-badge-' + item.id);
+                                if (statusBadge && statusBadge.parentElement) {
+                                    const expectedLabel = item.status === 'open' ? 'Open' : (item.status === 'progress' ? 'In Progress' : 'Selesai');
+                                    if (!statusBadge.textContent.includes(expectedLabel)) {
+                                        statusBadge.outerHTML = buildAdminStatusBadge(item.id, item.status);
+                                    }
                                 }
                             });
                         }

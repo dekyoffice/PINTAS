@@ -154,14 +154,14 @@
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap text-on-surface">
                                         <div class="flex items-center gap-2.5">
-                                            <div
+                                            <div id="staff-initial-{{ $ticket->id }}"
                                                 class="w-8 h-8 rounded-full bg-blue-100 text-primary flex items-center justify-center font-bold text-xs shrink-0">
                                                 {{ strtoupper(substr($ticket->user->name ?? 'ST', 0, 2)) }}
                                             </div>
                                             <div class="flex flex-col min-w-0">
-                                                <span
+                                                <span id="staff-name-{{ $ticket->id }}"
                                                     class="font-semibold text-on-surface truncate">{{ $ticket->user->name ?? 'Tidak diketahui' }}</span>
-                                                <span
+                                                <span id="staff-bidang-{{ $ticket->id }}"
                                                     class="text-xs text-on-surface-variant truncate">{{ $ticket->user->bidangStaf->nama_bidang ?? 'Staf Bidang' }}</span>
                                             </div>
                                         </div>
@@ -187,13 +187,13 @@
                                     </td>
                                     <td class="py-4 px-5 whitespace-nowrap">
                                         <div class="flex flex-col">
-                                            <span
+                                            <span id="sla-badge-{{ $ticket->id }}"
                                                 class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold {{ $isUrgent ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-700 border border-amber-200' }}">
                                                 <span
                                                     class="w-1.5 h-1.5 rounded-full {{ $isUrgent ? 'bg-red-600 animate-ping' : 'bg-amber-500' }}"></span>
                                                 In Progress
                                             </span>
-                                            <span
+                                            <span id="sla-duration-{{ $ticket->id }}"
                                                 class="text-xs {{ $isUrgent ? 'text-red-600 font-semibold' : 'text-on-surface-variant' }} mt-0.5"
                                                 title="Durasi dihitung berdasarkan jam operasional kantor (Senin-Jumat, 07:30 - 15:45)">
                                                 Kerja: {{ $hoursHeld }} jam
@@ -202,7 +202,7 @@
                                         </div>
                                     </td>
                                     <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
-                                        <button type="button"
+                                        <button type="button" id="recall-btn-{{ $ticket->id }}"
                                             data-ticket-id="{{ $ticket->id }}"
                                             data-staff-name="{{ $ticket->user->name ?? 'Staf' }}"
                                             data-issue="{{ $ticket->keluhan }}"
@@ -437,13 +437,47 @@
                         }
                     });
 
-                    // 2. Tambahkan tiket yang baru diambil oleh staf bidang secara real-time atau perbarui badge layanan
+                    // 2. Tambahkan tiket yang baru diambil oleh staf bidang secara real-time atau perbarui data kepemilikan & layanan
                     data.active_tickets.forEach(ticket => {
                         let existingRow = document.getElementById(`monitoring-row-${ticket.id}`);
                         if (existingRow) {
                             const badge = document.getElementById(`service-badge-${ticket.id}`);
                             if (badge && badge.textContent.trim() !== ticket.nama_layanan) {
                                 badge.textContent = ticket.nama_layanan;
+                            }
+
+                            const staffInitialEl = document.getElementById(`staff-initial-${ticket.id}`);
+                            if (staffInitialEl && staffInitialEl.textContent.trim() !== ticket.staff_initial) {
+                                staffInitialEl.textContent = ticket.staff_initial;
+                            }
+
+                            const staffNameEl = document.getElementById(`staff-name-${ticket.id}`);
+                            if (staffNameEl && staffNameEl.textContent.trim() !== ticket.staff_name) {
+                                staffNameEl.textContent = ticket.staff_name;
+                            }
+
+                            const staffBidangEl = document.getElementById(`staff-bidang-${ticket.id}`);
+                            if (staffBidangEl && staffBidangEl.textContent.trim() !== ticket.staff_bidang) {
+                                staffBidangEl.textContent = ticket.staff_bidang;
+                            }
+
+                            const slaBadgeEl = document.getElementById(`sla-badge-${ticket.id}`);
+                            if (slaBadgeEl) {
+                                const isUrgent = ticket.is_approaching_sla;
+                                slaBadgeEl.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isUrgent ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}`;
+                                slaBadgeEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${isUrgent ? 'bg-red-600 animate-ping' : 'bg-amber-500'}"></span> In Progress`;
+                            }
+
+                            const slaDurationEl = document.getElementById(`sla-duration-${ticket.id}`);
+                            if (slaDurationEl) {
+                                slaDurationEl.className = `text-xs ${ticket.is_approaching_sla ? 'text-red-600 font-semibold' : 'text-on-surface-variant'} mt-0.5`;
+                                slaDurationEl.textContent = `Kerja: ${ticket.working_hours} jam (${ticket.assigned_at_diff})`;
+                            }
+
+                            const recallBtn = document.getElementById(`recall-btn-${ticket.id}`);
+                            if (recallBtn) {
+                                recallBtn.setAttribute('data-staff-name', ticket.staff_name);
+                                recallBtn.setAttribute('data-dormancy', `${ticket.working_hours} jam kerja (${ticket.assigned_at_diff})`);
                             }
                         } else {
                             // Hapus baris empty state jika ada
@@ -469,12 +503,12 @@
                                 </td>
                                 <td class="py-4 px-5 whitespace-nowrap text-on-surface">
                                     <div class="flex items-center gap-2.5">
-                                        <div class="w-8 h-8 rounded-full bg-blue-100 text-primary flex items-center justify-center font-bold text-xs shrink-0">
+                                        <div id="staff-initial-${ticket.id}" class="w-8 h-8 rounded-full bg-blue-100 text-primary flex items-center justify-center font-bold text-xs shrink-0">
                                             ${escapeMonitoringHtml(ticket.staff_initial)}
                                         </div>
                                         <div class="flex flex-col min-w-0">
-                                            <span class="font-semibold text-on-surface truncate">${escapeMonitoringHtml(ticket.staff_name)}</span>
-                                            <span class="text-xs text-on-surface-variant truncate">${escapeMonitoringHtml(ticket.staff_bidang)}</span>
+                                            <span id="staff-name-${ticket.id}" class="font-semibold text-on-surface truncate">${escapeMonitoringHtml(ticket.staff_name)}</span>
+                                            <span id="staff-bidang-${ticket.id}" class="text-xs text-on-surface-variant truncate">${escapeMonitoringHtml(ticket.staff_bidang)}</span>
                                         </div>
                                     </div>
                                 </td>
@@ -496,17 +530,17 @@
                                 </td>
                                 <td class="py-4 px-5 whitespace-nowrap">
                                     <div class="flex flex-col">
-                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeClass}">
+                                        <span id="sla-badge-${ticket.id}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeClass}">
                                             <span class="w-1.5 h-1.5 rounded-full ${dotClass}"></span>
                                             In Progress
                                         </span>
-                                        <span class="text-xs ${durasiTextClass} mt-0.5" title="Durasi pengerjaan staf aktif">
+                                        <span id="sla-duration-${ticket.id}" class="text-xs ${durasiTextClass} mt-0.5" title="Durasi pengerjaan staf aktif">
                                             Kerja: ${ticket.working_hours} jam (${ticket.assigned_at_diff})
                                         </span>
                                     </div>
                                 </td>
                                 <td class="py-4 px-5 text-right whitespace-nowrap" onclick="event.stopPropagation()">
-                                    <button type="button"
+                                    <button type="button" id="recall-btn-${ticket.id}"
                                         data-ticket-id="${ticket.id}"
                                         data-staff-name="${escapeMonitoringHtml(ticket.staff_name)}"
                                         data-issue="${escapeMonitoringHtml(ticket.keluhan)}"

@@ -13,6 +13,18 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'role' => \App\Http\Middleware\EnsureUserHasRole::class,
+        ]);
+
+        $middleware->redirectUsersTo(function (Request $request): string {
+            return match ($request->user()?->role) {
+                'admin' => route('admin.dashboard'),
+                'front_desk' => route('frontdesk.dashboard'),
+                default => route('staf.dashboard'),
+            };
+        });
+
         $middleware->validateCsrfTokens(except: [
             'api/*',
             'webhook/*',
