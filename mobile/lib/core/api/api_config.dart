@@ -9,6 +9,11 @@ class ApiConfig {
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 30);
 
+  static const bool realtimeEnabled = bool.fromEnvironment(
+    'REALTIME_ENABLED',
+    defaultValue: false,
+  );
+
   static const String reverbAppKey = String.fromEnvironment(
     'REVERB_APP_KEY',
     defaultValue: 'agyyeuapaslb9ecxowrt',
