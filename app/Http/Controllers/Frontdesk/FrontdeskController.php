@@ -115,7 +115,7 @@ class FrontdeskController extends Controller
 
             NotifikasiInternal::create([
                 'user_id' => $request->target_user_id,
-                'judul' => "Tiket #{$ticket->id} telah didistribusikan kepada Anda oleh Front Desk (" . Auth::user()->name . ")",
+                'judul' => "Tiket #{$ticket->id} telah didistribusikan kepada Anda oleh Front Desk (" . Auth::user()->name . ")", 
                 'is_read' => false,
             ]);
         });
