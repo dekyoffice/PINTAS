@@ -10,16 +10,16 @@
                 <div class="inline-flex items-center gap-2">
                     <span
                         class="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-blue-100 text-primary">
-                        SLA &amp; WORKLOAD GOVERNANCE
+                        FRONT DESK OPERATIONS
                     </span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
-                    Monitoring Staf Bidang — Pemantauan &amp; Tarik Tiket Terabaikan
+                    Monitoring Staf Bidang
                 </h1>
-                <p class="text-sm font-body-md text-on-surface-variant">
+                <!-- <p class="text-sm font-body-md text-on-surface-variant">
                     Pantau beban kerja seluruh staf bidang/teknisi, lacak durasi tiket yang belum ditindaklanjuti, dan tarik
                     kembali tiket yang terabaikan ke antrean utama.
-                </p>
+                </p> -->
             </div>
 
             <!-- 2. Top 3 Metric Cards (Grid 3 Columns) -->

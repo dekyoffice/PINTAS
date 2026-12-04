@@ -14,11 +14,11 @@
                     </span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
-                    Dashboard Umum — Antrean Tiket Masuk
+                    Dashboard Umum
                 </h1>
-                <p class="text-sm font-body-md text-on-surface-variant">
+                <!-- <p class="text-sm font-body-md text-on-surface-variant">
                     Pantau seluruh tiket yang masuk dari pengguna dan ambil tiket sesuai keahlian teknis anda.
-                </p>
+                </p> -->
             </div>
 
             <!-- 2. Top 3 Metric Cards (Grid 3 Columns) -->

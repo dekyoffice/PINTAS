@@ -14,11 +14,11 @@
                     </span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
-                    Tiket Saya — Tugas &amp; Penanganan
+                    Tiket Saya
                 </h1>
-                <p class="text-sm font-body-md text-on-surface-variant">
+                <!-- <p class="text-sm font-body-md text-on-surface-variant">
                     Kelola dan perbarui status pengerjaan tiket aktif yang telah Anda ambil dari antrean umum.
-                </p>
+                </p> -->
             </div>
 
             <!-- 2. Metric Cards Row -->
