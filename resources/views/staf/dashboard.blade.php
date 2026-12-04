@@ -1,6 +1,6 @@
 @extends('layouts.staf')
 
-@section('title', 'Dashboard Umum — Antrean Tiket')
+@section('title', 'Dashboard Umum')
 
 @section('content')
     <div class="flex flex-col w-full">
@@ -10,15 +10,15 @@
                 <div class="inline-flex items-center gap-2">
                     <span
                         class="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-blue-100 text-primary">
-                        STAF OPERASIONAL LAPANGAN
+                        STAF BIDANG OPERATIONS
                     </span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
-                    Dashboard Umum — Antrean Tiket Masuk
+                    Dashboard Umum
                 </h1>
-                <p class="text-sm font-body-md text-on-surface-variant">
+                <!-- <p class="text-sm font-body-md text-on-surface-variant">
                     Pantau seluruh tiket yang masuk dari pengguna dan ambil tiket sesuai keahlian teknis Anda.
-                </p>
+                </p> -->
             </div>
 
             <!-- 2. Top 3 Metric Cards (Grid 3 Columns) -->
