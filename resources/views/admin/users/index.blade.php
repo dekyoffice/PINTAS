@@ -8,15 +8,15 @@
         <div class="flex flex-col gap-1">
           <div class="inline-flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-blue-100 text-primary">
-              ADMINISTRASI SISTEM • AKSES &amp; OTORISASI
+              ADMIN OPERATIONS
             </span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
             Manajemen User <span class="sr-only">User Management</span>
           </h1>
-          <p class="text-sm font-body-md text-on-surface-variant max-w-2xl">
+          <!-- <p class="text-sm font-body-md text-on-surface-variant max-w-2xl">
             Kelola data pengguna sistem, penetapan hak akses, dan distribusi akun helpdesk PINTAS.
-          </p>
+          </p> -->
         </div>
         <div class="flex items-center gap-3 self-start sm:self-auto">
           <button

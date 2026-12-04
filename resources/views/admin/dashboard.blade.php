@@ -8,15 +8,15 @@
                 <div class="flex flex-col gap-1">
                     <div class="inline-flex items-center gap-2">
                         <span class="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-blue-100 text-primary">
-                            PUSAT KENDALI ADMIN
+                            ADMIN OPERATIONS
                         </span>
                     </div>
                     <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
                         Dashboard Utama
                     </h1>
-                    <p class="text-sm font-body-md text-on-surface-variant">
+                    <!-- <p class="text-sm font-body-md text-on-surface-variant">
                         Pantau metrik tiket, status SLA penanganan, serta distribusi layanan helpdesk secara real-time.
-                    </p>
+                    </p> -->
                 </div>
                 <div class="flex items-center gap-2 self-start sm:self-auto">
                     <div class="inline-flex items-center gap-2 px-3 py-2 bg-surface-container rounded-lg text-on-surface font-label-md text-label-md border border-outline-variant/30 shadow-xs">
