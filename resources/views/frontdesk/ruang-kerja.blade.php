@@ -1,6 +1,6 @@
 @extends('layouts.frontdesk')
 
-@section('title', 'Tiket Saya — Tugas & Penanganan')
+@section('title', 'Tiket Saya')
 
 @section('content')
     <div class="flex flex-col w-full">

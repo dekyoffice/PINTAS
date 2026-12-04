@@ -1,6 +1,6 @@
 @extends('layouts.frontdesk')
 
-@section('title', 'Monitoring Staf Bidang & Tarik Tiket')
+@section('title', 'Monitoring Staf Bidang')
 
 @section('content')
     <div class="flex flex-col w-full">
