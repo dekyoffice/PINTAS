@@ -4,7 +4,10 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+<<<<<<< HEAD
 use Illuminate\Support\Facades\Broadcast;
+=======
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -12,10 +15,13 @@ return Application::configure(basePath: dirname(__DIR__))
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
+<<<<<<< HEAD
         then: function () {
             Broadcast::routes(['middleware' => ['auth:api']]);
             require base_path('routes/channels.php');
         },
+=======
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([

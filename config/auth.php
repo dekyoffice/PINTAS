@@ -42,12 +42,15 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+<<<<<<< HEAD
 
         'api' => [
             'driver' => 'token',
             'provider' => 'users',
             'hash' => false,
         ],
+=======
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
     ],
 
     /*

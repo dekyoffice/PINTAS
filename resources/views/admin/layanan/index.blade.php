@@ -8,15 +8,25 @@
         <div class="flex flex-col gap-1">
           <div class="inline-flex items-center gap-2">
             <span class="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-blue-100 text-primary">
+<<<<<<< HEAD
               ADMINISTRASI SISTEM • DATA MASTER
+=======
+              ADMIN OPERATIONS
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
             </span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
             Manajemen Layanan <span class="sr-only">Layanan Management</span>
           </h1>
+<<<<<<< HEAD
           <p class="text-sm font-body-md text-on-surface-variant max-w-2xl">
             Kelola data master layanan helpdesk PINTAS, status keaktifan katalog chatbot WhatsApp, dan klasifikasi penugasan tiket.
           </p>
+=======
+          <!-- <p class="text-sm font-body-md text-on-surface-variant max-w-2xl">
+            Kelola data master layanan helpdesk PINTAS, status keaktifan katalog chatbot WhatsApp, dan klasifikasi penugasan tiket.
+          </p> -->
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
         </div>
         <div class="flex items-center gap-3 self-start sm:self-auto">
           <button
@@ -112,7 +122,11 @@
             <span class="font-headline-lg text-3xl font-bold text-gray-600 leading-none">
               {{ $totalNonaktif }}
             </span>
+<<<<<<< HEAD
             <span class="text-xs font-medium text-on-surface-variant">Riwayat Tiket Tetap Terjaga</span>
+=======
+            <span class="text-xs font-medium text-on-surface-variant">Layanan</span>
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
           </div>
         </div>
       </div>

@@ -1,6 +1,10 @@
 @extends('layouts.frontdesk')
 
+<<<<<<< HEAD
 @section('title', 'Monitoring Staf Bidang & Tarik Tiket')
+=======
+@section('title', 'Monitoring Staf Bidang')
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
 
 @section('content')
     <div class="flex flex-col w-full">
@@ -10,6 +14,7 @@
                 <div class="inline-flex items-center gap-2">
                     <span
                         class="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-blue-100 text-primary">
+<<<<<<< HEAD
                         SLA &amp; WORKLOAD GOVERNANCE
                     </span>
                 </div>
@@ -20,6 +25,18 @@
                     Pantau beban kerja seluruh staf bidang/teknisi, lacak durasi tiket yang belum ditindaklanjuti, dan tarik
                     kembali tiket yang terabaikan ke antrean utama.
                 </p>
+=======
+                        FRONT DESK OPERATIONS
+                    </span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
+                    Monitoring Staf Bidang
+                </h1>
+                <!-- <p class="text-sm font-body-md text-on-surface-variant">
+                    Pantau beban kerja seluruh staf bidang/teknisi, lacak durasi tiket yang belum ditindaklanjuti, dan tarik
+                    kembali tiket yang terabaikan ke antrean utama.
+                </p> -->
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
             </div>
 
             <!-- 2. Top 3 Metric Cards (Grid 3 Columns) -->

@@ -1,6 +1,10 @@
 @extends('layouts.frontdesk')
 
+<<<<<<< HEAD
 @section('title', 'Dashboard Umum — Antrean Tiket Masuk')
+=======
+@section('title', 'Dashboard Umum')
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
 
 @section('content')
     <div class="flex flex-col w-full">
@@ -14,11 +18,19 @@
                     </span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
+<<<<<<< HEAD
                     Dashboard Umum — Antrean Tiket Masuk
                 </h1>
                 <p class="text-sm font-body-md text-on-surface-variant">
                     Pantau seluruh tiket yang masuk dari pengguna dan ambil tiket sesuai keahlian teknis anda.
                 </p>
+=======
+                    Dashboard Umum
+                </h1>
+                <!-- <p class="text-sm font-body-md text-on-surface-variant">
+                    Pantau seluruh tiket yang masuk dari pengguna dan ambil tiket sesuai keahlian teknis anda.
+                </p> -->
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
             </div>
 
             <!-- 2. Top 3 Metric Cards (Grid 3 Columns) -->

@@ -1,6 +1,10 @@
 @extends('layouts.staf')
 
+<<<<<<< HEAD
 @section('title', 'Tiket Saya — Tugas & Penanganan')
+=======
+@section('title', 'Tiket Saya')
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
 
 @section('content')
     <div class="flex flex-col w-full">
@@ -10,6 +14,7 @@
                 <div class="inline-flex items-center gap-2">
                     <span
                         class="px-2.5 py-0.5 rounded text-[11px] font-bold uppercase tracking-wider bg-blue-100 text-primary">
+<<<<<<< HEAD
                         STAF OPERASIONAL LAPANGAN
                     </span>
                 </div>
@@ -19,6 +24,17 @@
                 <p class="text-sm font-body-md text-on-surface-variant">
                     Kelola dan perbarui status pengerjaan tiket aktif yang telah Anda ambil dari antrean umum.
                 </p>
+=======
+                        STAF BIDANG OPERATIONS
+                    </span>
+                </div>
+                <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
+                    Tiket Saya
+                </h1>
+                <!-- <p class="text-sm font-body-md text-on-surface-variant">
+                    Kelola dan perbarui status pengerjaan tiket aktif yang telah Anda ambil dari antrean umum.
+                </p> -->
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
             </div>
 
             <!-- 2. Metric Cards Row -->

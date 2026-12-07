@@ -1,6 +1,10 @@
 @extends('layouts.frontdesk')
 
+<<<<<<< HEAD
 @section('title', 'Tiket Saya — Tugas & Penanganan')
+=======
+@section('title', 'Tiket Saya')
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
 
 @section('content')
     <div class="flex flex-col w-full">
@@ -14,11 +18,19 @@
                     </span>
                 </div>
                 <h1 class="text-2xl sm:text-3xl font-bold font-headline-lg text-on-surface tracking-tight mt-1">
+<<<<<<< HEAD
                     Tiket Saya — Tugas &amp; Penanganan
                 </h1>
                 <p class="text-sm font-body-md text-on-surface-variant">
                     Kelola dan perbarui status pengerjaan tiket aktif yang telah Anda ambil dari antrean umum.
                 </p>
+=======
+                    Tiket Saya
+                </h1>
+                <!-- <p class="text-sm font-body-md text-on-surface-variant">
+                    Kelola dan perbarui status pengerjaan tiket aktif yang telah Anda ambil dari antrean umum.
+                </p> -->
+>>>>>>> 6ea5088ddad2b5761748a5fc6e39febce3dd0b40
             </div>
 
             <!-- 2. Metric Cards Row -->
