@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:printing/printing.dart';
@@ -9,6 +8,9 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/widgets/dialog_buttons.dart';
 import '../../../shared/widgets/app_error_view.dart';
 import '../../../shared/widgets/app_logo_loader.dart';
+import '../../auth/providers/auth_providers.dart';
+import '../../dashboard/providers/dashboard_providers.dart';
+import '../../statistics/presentation/statistics_screen.dart';
 import '../../ticket/data/ticket_repository.dart';
 import '../../ticket/models/ticket_models.dart';
 import '../../ticket/providers/ticket_providers.dart';
@@ -24,7 +26,8 @@ class ArchiveScreen extends ConsumerStatefulWidget {
 
 class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
   final _searchController = TextEditingController();
-  String? _lokasi;
+  int? _kategoriId;
+  List<Category> _layananList = const [];
   DateTime? _startDate;
   DateTime? _endDate;
 
@@ -32,6 +35,24 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
   void initState() {
     super.initState();
     // Data arsip diperbarui lewat event real-time (websocket), bukan polling.
+    _loadLayanan();
+  }
+
+  Future<void> _loadLayanan() async {
+    try {
+      final list = await ref.read(ticketRepositoryProvider).fetchCategories();
+      if (!mounted) return;
+      setState(() => _layananList = list);
+    } catch (_) {
+      // Dropdown tetap kosong bila daftar layanan gagal dimuat.
+    }
+  }
+
+  String? get _layananNama {
+    for (final layanan in _layananList) {
+      if (layanan.id == _kategoriId) return layanan.namaKategori;
+    }
+    return null;
   }
 
   @override
@@ -48,7 +69,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
           TicketFilter(
             status: 'selesai',
             search: search.isEmpty ? null : search,
-            lokasi: _lokasi,
+            kategori: _kategoriId,
             startDate: _startDate == null
                 ? null
                 : '${_startDate!.year.toString().padLeft(4, '0')}-${_startDate!.month.toString().padLeft(2, '0')}-${_startDate!.day.toString().padLeft(2, '0')}',
@@ -62,7 +83,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
   void _reset() {
     _searchController.clear();
     setState(() {
-      _lokasi = null;
+      _kategoriId = null;
       _startDate = null;
       _endDate = null;
     });
@@ -576,7 +597,7 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
       while (hasMore) {
         final filter = TicketFilter(
           status: 'selesai',
-          lokasi: _lokasi,
+          kategori: _kategoriId,
           search: _searchController.text.trim().isEmpty
               ? null
               : _searchController.text.trim(),
@@ -626,7 +647,8 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
       final pdfBytes = await ArchivePdfGenerator.generate(
         tickets: all,
         periodeLabel: periodeLabel,
-        lokasiFilter: _lokasi,
+        layananLabel: _layananNama,
+        dicetakOleh: ref.read(authControllerProvider).valueOrNull?.nama,
       );
       await Printing.layoutPdf(
         onLayout: (_) async => pdfBytes,
@@ -641,10 +663,6 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(archiveControllerProvider);
-    final lokasiOptions = <String>{
-      for (final t in state.valueOrNull?.items ?? <Ticket>[])
-        if (t.kabupatenKota.isNotEmpty) t.kabupatenKota,
-    }.toList()..sort();
     ref.listen<AsyncValue<RealtimeEvent>>(realtimeEventsProvider, (prev, next) {
       final event = next.valueOrNull;
       if (event != null && event.isTicketUpdated) {
@@ -700,25 +718,28 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
             child: Row(
               children: [
                 Expanded(
-                  child: DropdownButtonFormField<String?>(
-                    initialValue: _lokasi,
+                  child: DropdownButtonFormField<int?>(
+                    initialValue: _kategoriId,
                     isExpanded: true,
                     decoration: const InputDecoration(
-                      labelText: 'Lokasi',
-                      prefixIcon: Icon(Icons.location_on_outlined),
+                      labelText: 'Layanan',
+                      prefixIcon: Icon(Icons.category_outlined),
                       border: OutlineInputBorder(),
                       isDense: true,
                     ),
                     items: [
                       const DropdownMenuItem(
                         value: null,
-                        child: Text('Semua lokasi'),
+                        child: Text('Semua layanan'),
                       ),
-                      for (final lokasi in lokasiOptions)
-                        DropdownMenuItem(value: lokasi, child: Text(lokasi)),
+                      for (final layanan in _layananList)
+                        DropdownMenuItem(
+                          value: layanan.id,
+                          child: Text(layanan.namaKategori ?? '-'),
+                        ),
                     ],
                     onChanged: (v) {
-                      setState(() => _lokasi = v);
+                      setState(() => _kategoriId = v);
                       _applyFilter();
                     },
                   ),
@@ -811,46 +832,56 @@ class _ArchiveScreenState extends ConsumerState<ArchiveScreen> {
                     ref.read(archiveControllerProvider.notifier).refresh(),
               ),
               data: (data) {
-                if (data.items.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.archive,
-                          size: 56,
-                          color: Colors.grey.shade400,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Belum ada aduan selesai',
-                          style: TextStyle(color: Colors.grey.shade600),
-                        ),
-                      ],
-                    ),
-                  );
-                }
                 return RefreshIndicator(
-                  onRefresh: () async =>
-                      ref.read(archiveControllerProvider.notifier).refresh(),
-                  child: ListView.separated(
+                  onRefresh: () async {
+                    await ref
+                        .read(archiveControllerProvider.notifier)
+                        .refresh();
+                    ref.invalidate(statisticsControllerProvider);
+                  },
+                  child: ListView(
                     physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    itemCount: data.items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
-                    itemBuilder: (context, index) {
-                      final ticket = data.items[index];
-                      return _ArchiveTicketTile(
-                        ticket: ticket,
-                        onTap: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                TicketDetailScreen(ticketId: ticket.id),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                    children: [
+                      if (data.items.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 32),
+                          child: Column(
+                            children: [
+                              Icon(
+                                Icons.archive,
+                                size: 56,
+                                color: Colors.grey.shade400,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Belum ada aduan selesai',
+                                style: TextStyle(color: Colors.grey.shade600),
+                              ),
+                            ],
                           ),
-                        ),
-                      );
-                    },
+                        )
+                      else
+                        for (var i = 0; i < data.items.length; i++) ...[
+                          _ArchiveTicketTile(
+                            ticket: data.items[i],
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => TicketDetailScreen(
+                                  ticketId: data.items[i].id,
+                                ),
+                              ),
+                            ),
+                          ),
+                          if (i != data.items.length - 1)
+                            const SizedBox(height: 10),
+                        ],
+                      const SizedBox(height: 24),
+                      const Divider(height: 1),
+                      const SizedBox(height: 18),
+                      const StatisticsSection(),
+                    ],
                   ),
                 );
               },
@@ -866,12 +897,10 @@ class _ArchiveTicketTile extends StatelessWidget {
   const _ArchiveTicketTile({required this.ticket, required this.onTap});
   final Ticket ticket;
   final VoidCallback onTap;
-  String _dummyChat(Ticket t) {
-    final first = t.namaPemohon
-        .split(' ')
-        .firstWhere((e) => e.isNotEmpty, orElse: () => t.namaPemohon);
-    final kat = t.kategori?.namaKategori ?? t.currentTim?.namaTim ?? 'layanan';
-    return '$first: Halo, saya ingin mengubah password untuk $kat, tidak bisa login...';
+
+  String _kendala(Ticket t) {
+    final text = (t.keluhan ?? t.lastMessage ?? '').trim();
+    return text.isEmpty ? 'Tidak ada keterangan.' : text.replaceAll('\n', ' ');
   }
 
   String _fmtDate(DateTime? d) {
@@ -974,19 +1003,31 @@ class _ArchiveTicketTile extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      _fmtDate(ticket.closedAt ?? ticket.updatedAt),
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.textTertiary,
-                        fontWeight: FontWeight.w500,
-                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Text(
+                          'Masuk',
+                          style: TextStyle(
+                            fontSize: 9,
+                            color: Colors.grey.shade500,
+                          ),
+                        ),
+                        Text(
+                          _fmtDate(ticket.createdAt),
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.textTertiary,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  _dummyChat(ticket),
+                  _kendala(ticket),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -1038,6 +1079,27 @@ class _ArchiveTicketTile extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (ticket.currentPegawai?.nama != null &&
+                        ticket.currentPegawai!.nama!.isNotEmpty)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF0FDF4),
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: const Color(0xFFDCFCE7)),
+                        ),
+                        child: Text(
+                          'PJ: ${ticket.currentPegawai!.nama}',
+                          style: const TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF15803D),
+                          ),
+                        ),
+                      ),
                   ],
                 ),
               ],

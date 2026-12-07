@@ -104,6 +104,7 @@ class AdminCategory {
     this.bidangNama,
     this.defaultTimId,
     this.defaultTimNama,
+    this.statusAktif = true,
   });
 
   final int id;
@@ -112,12 +113,14 @@ class AdminCategory {
   final String? bidangNama;
   final int? defaultTimId;
   final String? defaultTimNama;
+  final bool statusAktif;
 
   factory AdminCategory.fromJson(Map<String, dynamic>? json) {
     if (json == null) return const AdminCategory(id: 0, namaKategori: '');
     return AdminCategory(
       id: json['id'] as int? ?? 0,
       namaKategori: json['nama_kategori']?.toString() ?? '',
+      statusAktif: json['status_aktif'] as bool? ?? true,
       bidangId: (json['bidang'] as Map<String, dynamic>?)?['id'] as int?,
       bidangNama: (json['bidang'] as Map<String, dynamic>?)?['nama_bidang']
           ?.toString(),

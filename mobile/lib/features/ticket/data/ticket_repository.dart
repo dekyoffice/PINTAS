@@ -171,6 +171,20 @@ class TicketRepository {
     return Ticket.fromJson(response['data'] as Map<String, dynamic>? ?? {});
   }
 
+  Future<List<Category>> fetchCategories() async {
+    final response = await _api.get('/categories');
+    final data = response['data'];
+    final items = <Category>[];
+    if (data is List) {
+      for (final item in data) {
+        if (item is Map<String, dynamic>) {
+          items.add(Category.fromJson(item));
+        }
+      }
+    }
+    return items;
+  }
+
   Future<List<Message>> fetchMessages(int ticketId) async {
     final response = await _api.get('/tickets/$ticketId/messages');
     final data = response['data'];
@@ -216,14 +230,14 @@ class TicketRepository {
   Future<Ticket> transfer(
     int ticketId, {
     required int toTimId,
-    int? toPegawaiId,
+    required int kategoriId,
     String? alasan,
   }) async {
     final response = await _api.post(
       '/tickets/$ticketId/transfer',
       data: {
         'to_tim_id': toTimId,
-        if (toPegawaiId != null) 'to_pegawai_id': toPegawaiId,
+        'kategori_id': kategoriId,
         if (alasan != null && alasan.isNotEmpty) 'alasan_oper': alasan,
       },
     );

@@ -82,7 +82,7 @@ class TicketDetailController
 
   Future<void> transfer({
     required int toTimId,
-    int? toPegawaiId,
+    required int kategoriId,
     String? alasan,
   }) async {
     final id = arg;
@@ -90,7 +90,7 @@ class TicketDetailController
     final ticket = await repo.transfer(
       id,
       toTimId: toTimId,
-      toPegawaiId: toPegawaiId,
+      kategoriId: kategoriId,
       alasan: alasan,
     );
     _updateTicket(ticket);

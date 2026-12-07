@@ -69,7 +69,7 @@ class PanduanScreen extends StatelessWidget {
                       ),
                       SizedBox(height: 4),
                       Text(
-                        'Panduan Pegawai • v1.0.0',
+                        'Panduan Pegawai • v1.1.0 • Diperbarui 30 Nov 2026',
                         style: TextStyle(color: Colors.white70, fontSize: 11),
                       ),
                     ],
@@ -97,6 +97,38 @@ class PanduanScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
+          // Penanda pembaruan — supaya versi terbaru mudah dikenali
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFECFDF5),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: const Color(0xFFA7F3D0)),
+            ),
+            child: const Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.new_releases_rounded,
+                  size: 18,
+                  color: Color(0xFF047857),
+                ),
+                SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Panduan v1.1.0: Arsip kini memakai filter Layanan + cetak PDF laporan, data realtime, alur Oper aduan, dan Master Data (Pengguna, Bidang, Kategori) sesuai aplikasi terbaru.',
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      height: 1.4,
+                      color: Color(0xFF065F46),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
           // Alur Aplikasi — Flowchart resmi + langkah detail
           Container(
             decoration: BoxDecoration(
@@ -205,7 +237,7 @@ class PanduanScreen extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 6),
                   child: Text(
-                    'Tap gambar untuk zoom. Alur: Pelanggan chat WA → Bot balas otomatis → Aduan dibuat (Menunggu) → Pegawai Ambil Alih (Diproses) → Chat → Selesai → Arsip & Statistik.',
+                    'Tap gambar untuk zoom. Alur: Pelanggan chat WA → Bot balas otomatis & buat aduan (Menunggu) → Pegawai Ambil Alih (Diproses) → Chat / Oper / atur layanan → Tandai Selesai → Arsip & laporan PDF.',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: AppColors.textSecondary,
@@ -240,7 +272,7 @@ class PanduanScreen extends StatelessWidget {
                       _flowStep(
                         '4',
                         'Pegawai',
-                        'Chat & Transfer jika perlu (Diproses)',
+                        'Chat & Oper jika perlu (Diproses)',
                         AppColors.statusDiproses,
                       ),
                       _flowStep(
@@ -262,10 +294,12 @@ class PanduanScreen extends StatelessWidget {
             title: '1. Login & Akses',
             children: const [
               _Bullet(
-                'Buka aplikasi → Splash biru berisi logo PINTAS + label "Memuat aplikasi..." (tanpa lambang)',
+                'Buka aplikasi → Splash biru berisi logo PINTAS + label "Memuat aplikasi..."',
               ),
               _Bullet('Login: Email pegawai + Kata Sandi (ikon mata) → Masuk'),
-              _Bullet('Gagal? Lihat pesan error merah, hubungi admin'),
+              _Bullet(
+                'Akun nonaktif tidak bisa masuk — hubungi Super Admin untuk mengaktifkan kembali',
+              ),
               _Bullet(
                 'Ubah sandi: Profil → Ubah Kata Sandi (Sandi Lama, Sandi Baru min 8 karakter, Konfirmasi)',
               ),
@@ -277,15 +311,20 @@ class PanduanScreen extends StatelessWidget {
             icon: Icons.dashboard_rounded,
             title: '2. Navigasi (5 Menu)',
             children: const [
-              _Bullet('Beranda: Dashboard Utama & Bidang'),
-              _Bullet('Aduan: Daftar aduan WhatsApp (Belum Ditugaskan / Saya)'),
-              _Bullet('Arsip: Aduan selesai'),
-              _Bullet('Statistik: Grafik tren & performa'),
+              _Bullet('Beranda: Dashboard utama & dashboard bidang'),
               _Bullet(
-                'Profil: Info pegawai + Master Data (Super Admin) + Dukungan',
+                'Aduan: Daftar aduan WhatsApp (Belum Ditugaskan / Saya) + badge jumlah aduan',
+              ),
+              _Bullet('Arsip: Aduan selesai + cetak laporan PDF'),
+              _Bullet('Statistik: Tren, kategori, performa tim & pegawai'),
+              _Bullet(
+                'Profil: Info pegawai, Ubah Kata Sandi, Panduan & Bantuan, Tentang Aplikasi',
               ),
               _Bullet(
-                'Floating nav: lingkaran aktif 44dp menonjol 8dp, notch halus',
+                'Super Admin: menu Kelola Master Data (Pengguna, Bidang, Kategori) di Profil',
+              ),
+              _Bullet(
+                'Floating nav: lingkaran aktif 44dp menonjol 8dp, notch halus; badge Aduan diperbarui tiap 30 detik',
               ),
             ],
           ),
@@ -295,7 +334,7 @@ class PanduanScreen extends StatelessWidget {
             title: '3. Dashboard Beranda',
             children: const [
               _Bullet(
-                'Header biru (gradient): avatar + sapaan + nama + tim + lonceng Notifikasi (badge merah) + chip Online; pill logo dinas + nama & provinsi dinas di bawahnya',
+                'Header biru (gradient): avatar + sapaan + nama + tim + lonceng Notifikasi (badge merah) + chip Online; pill logo dinas + nama & provinsi di bawahnya',
               ),
               _Bullet(
                 'Ringkasan 4 kartu: Menunggu / Aduan Saya / Diproses / Selesai Hari Ini',
@@ -303,8 +342,10 @@ class PanduanScreen extends StatelessWidget {
               _Bullet(
                 'Antrian Aduan (label Mendesak/Perlu Perhatian/Normal), Aduan Saya, Aduan Dialihkan, Ringkasan Bidang, Tren Permohonan (7 hari)',
               ),
-              _Bullet('Tap kartu ringkasan → auto filter ke Aduan'),
-              _Bullet('Pull-to-refresh untuk update'),
+              _Bullet('Tap kartu ringkasan / "Lihat Semua" → pindah ke menu Aduan'),
+              _Bullet(
+                'Data diperbarui otomatis lewat realtime (WebSocket), tanpa menunggu polling; tombol refresh & pull-to-refresh tetap tersedia',
+              ),
             ],
           ),
           _section(
@@ -320,7 +361,7 @@ class PanduanScreen extends StatelessWidget {
                 'Header bidang: gradient vivid + lambang putih rounded + nama bidang putih w900 + pill "PINTAS · {tim}"',
               ),
               _Bullet(
-                'Ringkasan 4 kartu, Antrian Aduan Bidang, Status Tim, Performa Tim/Pegawai, Tren Bidang, Kategori Bidang (pie)',
+                'Ringkasan 4 kartu, Antrian Aduan Bidang, Status Tim, Performa Tim, Performa Pegawai, Tren Bidang, Kategori Bidang',
               ),
             ],
           ),
@@ -334,13 +375,17 @@ class PanduanScreen extends StatelessWidget {
               ),
               _Bullet('Search: cari nomor aduan / nama pemohon'),
               _Bullet(
-                'Filter: Status (Semua/Menunggu/Diproses) + Urutkan (Terbaru/Terlama)',
+                'Filter Status (Semua/Menunggu/Diproses) + Urutkan (Terbaru/Terlama)',
               ),
               _Bullet(
-                'Kartu aduan: baris channel WhatsApp + nama + timeAgo + pill status + badge unread + chip Tim/Kategori + preview pesan + label + HP + tanggal',
+                'Kartu aduan: channel WhatsApp + nama + timeAgo + pill status + badge unread + chip Tim/Kategori + preview pesan + label + HP + tanggal',
+              ),
+              _Bullet('Tap Belum Ditugaskan → Ambil Alih • Tap Saya → Chat Detail'),
+              _Bullet(
+                'Super Admin melihat semua aduan dalam mode lihat saja ("Semua aduan · mode lihat saja")',
               ),
               _Bullet(
-                'Tap Belum Ditugaskan → Ambil Alih • Tap Saya → Chat Detail',
+                'Daftar aduan ikut ter-update otomatis saat ada aduan/pesan baru (realtime)',
               ),
             ],
           ),
@@ -350,58 +395,88 @@ class PanduanScreen extends StatelessWidget {
             title: '6. Detail & Chat Aduan',
             children: const [
               _Bullet(
-                'AppBar biru gaya WhatsApp: avatar + nama + HP pemohon + tombol info (Detail Aduan) & refresh',
+                'AppBar biru gaya WhatsApp: avatar + nama + HP pemohon + tombol Detail Aduan & refresh',
               ),
               _Bullet(
-                'Kartu info: nomor + pill status + pemohon/OPD/kategori/tim/pegawai/tanggal; aksi: Ambil Alih Aduan (belum diambil) / Oper (transfer) / Tutup Aduan',
+                'Kartu info: nomor + pill status + pemohon/OPD/layanan/tim/pegawai/tanggal; aksi: Ambil Alih Aduan / Oper / Tutup Aduan',
               ),
               _Bullet(
-                'Chat: bubble masuk #F1F5F9 (WhatsApp pelanggan) & keluar #DBEAFE (pegawai)',
+                'Oper aduan: pilih Bidang → Tim Tujuan (wajib) → Petugas Tujuan (opsional) + Alasan Oper',
               ),
               _Bullet(
-                'Kirim pesan + lampiran (gambar dari galeri via image_picker, file via file_picker)',
+                'Chat: bubble masuk #F1F5F9 (WhatsApp pelanggan) & keluar #DBEAFE (pegawai); pesan baru masuk otomatis lewat realtime private-ticket.{id}',
               ),
-              _Bullet('Realtime: private-ticket.{id} → SnackBar + Notifikasi'),
               _Bullet(
-                'Detail Aduan (ikon info): 3 tab — Detail (ID Aduan, Topic, Labels, Channel, First Response), Kontak, Riwayat',
+                'Kirim pesan + lampiran: Kamera (foto langsung), Galeri/Foto, atau Berkas (dokumen)',
+              ),
+              _Bullet(
+                'Detail Aduan (ikon info): 3 tab — Detail, Kontak, Riwayat. Di tab Detail bisa ubah Kategori, Penanggung Jawab/Pegawai, kelola Labels, dan salin nomor aduan',
+              ),
+              _Bullet(
+                'Aduan yang sudah ditutup hanya bisa dilihat percakapannya (tidak bisa kirim pesan)',
               ),
             ],
           ),
           _section(
             context,
             icon: Icons.archive_rounded,
-            title: '7. Arsip & Statistik',
+            title: '7. Arsip & Cetak PDF (BARU)',
             children: const [
               _Bullet(
-                'Arsip: hanya selesai, filter Lokasi + Rentang Tanggal, search nama/dinas',
+                'Arsip berisi aduan berstatus Selesai, dengan kendala asli, penanggung jawab, tim, dan layanan',
               ),
               _Bullet(
-                'Statistik: Tren Aduan (Periode Hari/Minggu/Bulan/Tahun) dengan pilihan Pie/Bar/Line, Per Kategori, Performa Tim & Pegawai (ranking)',
+                'Filter: Layanan, Rentang Tanggal, pintasan Bulan / Tahun / Tahun Ini, serta search nama/dinas; ikon filter-alt untuk reset',
+              ),
+              _Bullet(
+                'Kartu arsip menampilkan nomor, tanggal masuk, pemohon, layanan, kendala, dan PJ; tap untuk membuka detail',
+              ),
+              _Bullet(
+                'Cetak PDF (ikon printer): Sesuai Filter Saat Ini, per Bulan, Satu Tahun Penuh, atau Semua Arsip',
+              ),
+              _Bullet(
+                'Isi PDF mengikuti laporan resmi: kop dinas, periode & layanan, tabel daftar arsip (No, No Tiket, Tgl Masuk, Pemohon, Layanan, Kendala, PJ, Tgl Selesai), rekap kinerja staf, dan kolom tanda tangan',
+              ),
+              _Bullet(
+                'Daftar arsip ikut diperbarui otomatis saat ada aduan selesai/diubah (realtime)',
               ),
             ],
           ),
           _section(
             context,
-            icon: Icons.person_rounded,
-            title: '8. Profil & Notifikasi',
+            icon: Icons.bar_chart_rounded,
+            title: '8. Statistik',
             children: const [
-              _Bullet('Header biru: avatar + nama/email + role chip (tanpa lambang)'),
+              _Bullet(
+                'Tren Aduan: grafik batang dengan periode Hari / Minggu / Bulan / Tahun; tap batang untuk melihat jumlah aduan',
+              ),
+              _Bullet('Per Kategori: jumlah & persentase tiap layanan/kategori'),
+              _Bullet('Performa Tim & Performa Pegawai: peringkat jumlah aduan'),
+              _Bullet('Tombol refresh & tarik ke bawah untuk memuat ulang data'),
+            ],
+          ),
+          _section(
+            context,
+            icon: Icons.person_rounded,
+            title: '9. Profil, Notifikasi & Master Data',
+            children: const [
+              _Bullet('Header biru: avatar + nama/email + role chip'),
               _Bullet('Info: NIP/Jabatan/Tim/Bidang (non-Super Admin)'),
               _Bullet(
-                'Ubah Kata Sandi + Dukungan & Informasi: Panduan & Bantuan, Notifikasi, Tentang Aplikasi',
+                'Ubah Kata Sandi + Dukungan & Informasi: Panduan & Bantuan, Tentang Aplikasi',
               ),
               _Bullet(
-                'Super Admin punya menu Kelola Master Data: Pengguna, Tim, Bidang, Kategori, Pesan Otomatis, Log Aktivitas',
+                'Notifikasi dibuka lewat ikon lonceng di Beranda: 50 terbaru, tandai semua dibaca, hapus semua atau geser item untuk hapus, indikator terhubung realtime, tap untuk buka aduan',
               ),
               _Bullet(
-                'Notifikasi: bell di Dashboard → list 50 terbaru, swipe hapus, tandai dibaca',
+                'Super Admin punya Kelola Master Data: Pengguna (tambah/ubah/hapus, aktif-nonaktifkan, atur role), Bidang (tambah/ubah/hapus + detail tim & anggota), Kategori (tambah/ubah/hapus, bidang & default tim, switch aktif/nonaktif layanan)',
               ),
             ],
           ),
           _section(
             context,
             icon: Icons.quiz_rounded,
-            title: '9. FAQ Lengkap',
+            title: '10. FAQ Lengkap',
             children: [
               _FaqItem(
                 q: 'Bagaimana cara membuat aduan baru?',
@@ -413,15 +488,27 @@ class PanduanScreen extends StatelessWidget {
               ),
               _FaqItem(
                 q: 'Bagaimana cek status aduan?',
-                a: 'Buka Aduan → tab Saya untuk lihat aduan yang Anda tangani, atau Dashboard → Aduan Saya. Status: Menunggu/Diproses/Selesai.',
+                a: 'Buka Aduan → tab Saya untuk aduan yang Anda tangani, atau Beranda → Aduan Saya. Status: Menunggu/Diproses/Selesai.',
               ),
               _FaqItem(
                 q: 'Apa arti status Menunggu, Diproses, Selesai?',
                 a: 'Menunggu: menunggu petugas ambil. Diproses: sedang ditangani tim. Selesai: sudah tuntas & masuk Arsip.',
               ),
               _FaqItem(
+                q: 'Kenapa data berubah sendiri tanpa saya refresh?',
+                a: 'Aplikasi memakai realtime (WebSocket): aduan baru, pesan masuk, dan perubahan status langsung tampil. Tombol refresh tetap ada bila koneksi sempat terputus.',
+              ),
+              _FaqItem(
+                q: 'Bagaimana cara mengoper aduan ke tim lain?',
+                a: 'Buka detail aduan → Oper → pilih Bidang, Tim Tujuan (wajib), Petugas Tujuan (opsional), isi alasan bila perlu → Oper. Aduan pindah ke tim tujuan dan tetap bisa dilacak di Riwayat.',
+              ),
+              _FaqItem(
+                q: 'Bagaimana mencetak laporan arsip?',
+                a: 'Menu Arsip → ikon printer → pilih periode (sesuai filter, per bulan, satu tahun, atau semua). PDF berisi daftar arsip, rekap kinerja staf, dan kolom tanda tangan.',
+              ),
+              _FaqItem(
                 q: 'Tidak bisa login?',
-                a: 'Pastikan email & sandi benar (min 8 karakter). Jika lupa, hubungi admin bidang atau Super Admin via Profil → Kelola Master Data → Pengguna.',
+                a: 'Pastikan email & sandi benar (min 8 karakter). Jika akun dinonaktifkan, minta Super Admin mengaktifkan lewat Profil → Pengguna.',
               ),
               _FaqItem(
                 q: 'Bagaimana hubungi dinas terkait?',
@@ -449,7 +536,7 @@ class PanduanScreen extends StatelessWidget {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Tips: Cek Dashboard tiap jam, segera Ambil Alih aduan Menunggu, update status tepat waktu.',
+                    'Tips: pantau Beranda, segera Ambil Alih aduan Menunggu, dan tutup aduan tepat waktu. Pastikan internet aktif agar realtime, chat, dan lampiran berjalan lancar.',
                     style: TextStyle(
                       fontSize: 12.5,
                       color: AppColors.textPrimary,

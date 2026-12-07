@@ -7,7 +7,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../features/archive/presentation/archive_screen.dart';
 import '../../../features/dashboard/presentation/dashboard_screen.dart';
 import '../../../features/profile/presentation/profile_screen.dart';
-import '../../../features/statistics/presentation/statistics_screen.dart';
 import '../../../features/ticket/presentation/ticket_list_screen.dart';
 import '../../../features/ticket/providers/ticket_counts_provider.dart';
 import '../../../features/ticket/providers/ticket_providers.dart';
@@ -25,7 +24,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     DashboardScreen(),
     TicketListScreen(),
     ArchiveScreen(),
-    StatisticsScreen(),
     ProfileScreen(),
   ];
 
@@ -65,6 +63,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             ref.read(ticketListControllerProvider.notifier).refresh();
             ref.read(ticketCountsControllerProvider.notifier).refresh();
           }
+          if (i == 2) {
+            ref.read(archiveControllerProvider.notifier).refresh();
+            ref.invalidate(statisticsControllerProvider);
+          }
           ref.read(homeTabControllerProvider.notifier).setIndex(i);
         },
       ),
@@ -94,7 +96,6 @@ class _ModernNavBar extends StatelessWidget {
     _NavItem(Icons.dashboard_outlined, Icons.dashboard, 'Beranda'),
     _NavItem(Icons.feedback_outlined, Icons.feedback, 'Aduan'),
     _NavItem(Icons.archive_outlined, Icons.archive, 'Arsip'),
-    _NavItem(Icons.bar_chart_outlined, Icons.bar_chart, 'Statistik'),
     _NavItem(Icons.person_outline, Icons.person, 'Profil'),
   ];
 

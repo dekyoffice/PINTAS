@@ -5,7 +5,6 @@ class DateFormatter {
 
   static final DateFormat _full = DateFormat('d MMMM yyyy, HH:mm');
   static final DateFormat _time = DateFormat('HH:mm');
-  static final DateFormat _day = DateFormat('EEE, d MMM');
 
   static String full(DateTime? date) {
     if (date == null) return '-';
@@ -20,6 +19,37 @@ class DateFormatter {
   static String chatTime(DateTime? date) {
     if (date == null) return '';
     return _time.format(date.toLocal());
+  }
+
+  static const _hari = [
+    'Senin',
+    'Selasa',
+    'Rabu',
+    'Kamis',
+    'Jumat',
+    'Sabtu',
+    'Minggu',
+  ];
+  static const _bulan = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
+  /// Label tanggal lengkap ala halaman chat web: "Senin, 30 November 2026".
+  static String chatFullDay(DateTime? date) {
+    if (date == null) return 'Hari Ini';
+    final local = date.toLocal();
+    return '${_hari[local.weekday - 1]}, ${local.day} ${_bulan[local.month - 1]} ${local.year}';
   }
 
   /// Tanggal ringkas ala Indonesia untuk chat beda hari: 09/09/26.

@@ -117,9 +117,9 @@ class _DashboardBidangScreenState extends ConsumerState<DashboardBidangScreen> {
             tiketSayaCount: data.tiketSayaCount,
           ),
           SectionHeader(
-title: 'Antrian Aduan Bidang',
-              subtitle:
-                  'Aduan bidang mengantre, paling lama di atas + level urgensi',
+            title: 'Antrian Aduan Bidang',
+            subtitle:
+                'Aduan bidang mengantre, paling lama di atas + level urgensi',
           ),
           _SyncedBidangAduanList(
             bidangId: widget.bidangId,
@@ -1433,12 +1433,6 @@ class _SyncedBidangTicketCard extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _fmtDateSimple(DateTime? d) {
-    if (d == null) return '-';
-    final l = d.toLocal();
-    return '${l.day.toString().padLeft(2, '0')}/${l.month.toString().padLeft(2, '0')}/${l.year}';
   }
 }
 

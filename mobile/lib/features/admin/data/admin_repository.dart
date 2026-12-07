@@ -232,6 +232,7 @@ class AdminRepository {
     required String namaKategori,
     int? bidangId,
     int? defaultTimId,
+    bool? statusAktif,
   }) async {
     final response = await _api.put(
       '/categories/$id',
@@ -239,6 +240,7 @@ class AdminRepository {
         'nama_kategori': namaKategori,
         'bidang_id': bidangId,
         'default_tim_id': defaultTimId,
+        if (statusAktif != null) 'status_aktif': statusAktif,
       },
     );
     return AdminCategory.fromJson(response['data'] as Map<String, dynamic>?);

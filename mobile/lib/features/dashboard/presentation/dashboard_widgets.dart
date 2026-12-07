@@ -386,18 +386,14 @@ class _DashboardTicketCard extends StatelessWidget {
         .firstWhere((e) => e.isNotEmpty, orElse: () => ticket.namaPemohon);
     final preview =
         '$firstName: Halo, saya ingin mengubah password untuk $channelSub, tidak bisa login...';
-    // Di Beranda, hanya tampil oranye jika benar-benar perlu balasan (untuk sinkron: default putih, biar tidak selalu oranye)
-    // Perlu Perhatian sudah di-handle via _SyncedAduanList yang pakai unreadCount, jadi di sini default putih
-    final needReply = false;
-
+    // Di Beranda selalu tampil putih. Indikator "Perlu Perhatian" di-handle
+    // terpisah lewat daftar aduan yang memakai unreadCount.
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: needReply ? const Color(0xFFFFF7ED) : Colors.white,
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: needReply ? const Color(0xFFFDBA74) : AppColors.outlineVariant,
-        ),
+        border: Border.all(color: AppColors.outlineVariant),
         boxShadow: AppShadows.card,
       ),
       child: Material(
@@ -430,26 +426,6 @@ class _DashboardTicketCard extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    if (needReply)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFF97316),
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: const Text(
-                          'PERLU BALASAN',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                            letterSpacing: 0.3,
-                          ),
-                        ),
-                      ),
                   ],
                 ),
                 const SizedBox(height: 8),

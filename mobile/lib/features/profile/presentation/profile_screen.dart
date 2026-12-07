@@ -179,12 +179,6 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   _InfoTile(
-                    icon: Icons.groups_rounded,
-                    label: 'Tim',
-                    value: user?.tim ?? '-',
-                  ),
-                  const Divider(height: 1),
-                  _InfoTile(
                     icon: Icons.account_balance_rounded,
                     label: 'Bidang',
                     value: user?.bidang ?? '-',
@@ -295,13 +289,6 @@ class ProfileScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 _AdminTile(
-                  icon: Icons.notifications_rounded,
-                  title: 'Notifikasi',
-                  subtitle: 'Riwayat pemberitahuan',
-                  onTap: () => context.push(RoutePaths.notifications),
-                ),
-                const Divider(height: 1),
-                _AdminTile(
                   icon: Icons.info_rounded,
                   title: 'Tentang Aplikasi',
                   subtitle: 'Versi & informasi Diskominfo',
@@ -340,12 +327,6 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const Divider(height: 1),
                   _AdminTile(
-                    icon: Icons.groups_rounded,
-                    title: 'Tim',
-                    onTap: () => context.push(RoutePaths.adminTims),
-                  ),
-                  const Divider(height: 1),
-                  _AdminTile(
                     icon: Icons.account_balance_rounded,
                     title: 'Bidang',
                     onTap: () => context.push(RoutePaths.adminBidang),
@@ -353,21 +334,8 @@ class ProfileScreen extends ConsumerWidget {
                   const Divider(height: 1),
                   _AdminTile(
                     icon: Icons.category_rounded,
-                    title: 'Kategori',
+                    title: 'Layanan',
                     onTap: () => context.push(RoutePaths.adminCategories),
-                  ),
-                  const Divider(height: 1),
-                  _AdminTile(
-                    icon: Icons.smart_toy_rounded,
-                    title: 'Pesan Otomatis',
-                    subtitle: 'Atur balasan chatbot WhatsApp',
-                    onTap: () => context.push(RoutePaths.adminChatbotMessages),
-                  ),
-                  const Divider(height: 1),
-                  _AdminTile(
-                    icon: Icons.history_rounded,
-                    title: 'Log Aktivitas',
-                    onTap: () => context.push(RoutePaths.adminActivityLogs),
                   ),
                 ],
               ),

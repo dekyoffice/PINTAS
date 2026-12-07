@@ -1,18 +1,18 @@
 class ApiConfig {
   ApiConfig._();
 
+  // Emulator Android: 10.0.2.2 = localhost komputer host.
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8000/api',
+    defaultValue: 'http://10.0.2.2:8001/api',
   );
+
+  /// Realtime Laravel Reverb sengaja dimatikan: pembaruan pesan memakai
+  /// tarik-untuk-muat-ulang dan timer badge 30 detik.
+  static const bool realtimeEnabled = false;
 
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 30);
-
-  static const bool realtimeEnabled = bool.fromEnvironment(
-    'REALTIME_ENABLED',
-    defaultValue: false,
-  );
 
   static const String reverbAppKey = String.fromEnvironment(
     'REVERB_APP_KEY',

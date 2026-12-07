@@ -160,37 +160,27 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              const Text(
-                                'Masuk Akun',
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: -0.3,
-                                  color: AppColors.textPrimary,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              const Text(
-                                'Gunakan email dan kata sandi terdaftar',
-                                style: TextStyle(
-                                  fontSize: 12.5,
-                                  color: AppColors.textSecondary,
-                                ),
-                              ),
-                              const SizedBox(height: 20),
                               TextFormField(
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
+                                textInputAction: TextInputAction.next,
+                                autocorrect: false,
+                                enableSuggestions: false,
                                 decoration: const InputDecoration(
                                   labelText: 'Email',
-                                  hintText: 'nama@diskominfo.go.id',
+                                  hintText: 'Masukkan Email',
                                   prefixIcon: Icon(Icons.mail_rounded),
+                                  floatingLabelBehavior: FloatingLabelBehavior.always,
                                 ),
                                 validator: (v) {
                                   final value = v?.trim() ?? '';
-                                  if (value.isEmpty) return 'Email wajib diisi';
-                                  if (!value.contains('@'))
+                                  if (value.isEmpty) {
+                                    return 'Email wajib diisi';
+                                  }
+                                  if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                                      .hasMatch(value)) {
                                     return 'Email tidak valid';
+                                  }
                                   return null;
                                 },
                               ),
@@ -199,7 +189,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                 controller: _passwordController,
                                 obscureText: _obscure,
                                 decoration: InputDecoration(
-                                  labelText: 'Kata Sandi',
+                                  labelText: 'Password',
+                                  hintText: 'Masukkan Kata Sandi',
                                   prefixIcon: const Icon(Icons.lock_rounded),
                                   suffixIcon: IconButton(
                                     icon: Icon(
@@ -210,10 +201,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                                     onPressed: () =>
                                         setState(() => _obscure = !_obscure),
                                   ),
+                                  floatingLabelBehavior: FloatingLabelBehavior.always,
                                 ),
                                 validator: (v) {
-                                  if ((v ?? '').isEmpty)
+                                  if ((v ?? '').isEmpty) {
                                     return 'Kata sandi wajib diisi';
+                                  }
                                   return null;
                                 },
                                 onFieldSubmitted: (_) => _submit(),

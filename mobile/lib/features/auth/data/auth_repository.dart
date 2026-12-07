@@ -7,10 +7,11 @@ class AuthRepository {
 
   final ApiClient _api;
 
-  Future<LoginResult> login(String email, String password) async {
+  /// [identifier] boleh berupa username atau email.
+  Future<LoginResult> login(String identifier, String password) async {
     final response = await _api.post(
       '/login',
-      data: {'email': email, 'password': password},
+      data: {'username': identifier, 'password': password},
     );
     return LoginResult.fromJson(response);
   }

@@ -40,11 +40,11 @@ class AuthController extends AsyncNotifier<User?> {
     }
   }
 
-  Future<void> login(String email, String password) async {
+  Future<void> login(String identifier, String password) async {
     try {
       final result = await ref
           .read(authRepositoryProvider)
-          .login(email, password);
+          .login(identifier, password);
       await ref.read(tokenStorageProvider).saveToken(result.token);
       state = AsyncData(result.user);
     } on ApiException catch (e) {

@@ -14,26 +14,24 @@ String _timeAgo(DateTime time) {
   return '${time.day}/${time.month}';
 }
 
-({IconData icon, Color color}) _styleFor(String type) {
-  switch (type) {
-    case 'message_created':
-      return (
-        icon: Icons.chat_bubble_outline_rounded,
-        color: const Color(0xFF1E88E5),
-      );
-    case 'ticket_updated':
-      return (icon: Icons.sync_rounded, color: AppColors.primary);
-    case 'ticket_closed':
-      return (
-        icon: Icons.check_circle_outline_rounded,
-        color: const Color(0xFF16A34A),
-      );
-    default:
-      return (
-        icon: Icons.notifications_active_rounded,
-        color: const Color(0xFFF57C00),
-      );
+({IconData icon, Color color}) _styleFor(String type, String title) {
+  final t = title.toLowerCase();
+  if (t.contains('ditarik') || t.contains('dicabut')) {
+    return (icon: Icons.undo_rounded, color: const Color(0xFFDC2626));
   }
+  if (t.contains('didistribusikan') || t.contains('dialihkan') || t.contains('didisposisikan') || t.contains('dioper')) {
+    return (icon: Icons.swap_horiz_rounded, color: const Color(0xFF2563EB));
+  }
+  if (t.contains('selesai')) {
+    return (icon: Icons.check_circle_outline_rounded, color: const Color(0xFF16A34A));
+  }
+  if (t.contains('pesan') || type == 'message_created') {
+    return (icon: Icons.chat_bubble_outline_rounded, color: const Color(0xFF1E88E5));
+  }
+  if (type == 'ticket_updated') {
+    return (icon: Icons.sync_rounded, color: AppColors.primary);
+  }
+  return (icon: Icons.notifications_active_rounded, color: const Color(0xFFF57C00));
 }
 
 class NotificationScreen extends ConsumerWidget {
@@ -200,7 +198,7 @@ class NotificationScreen extends ConsumerWidget {
                     );
                   }
                   final item = notifs[index - 1];
-                  final style = _styleFor(item.type);
+                  final style = _styleFor(item.type, item.title);
                   return Dismissible(
                     key: ValueKey(item.id),
                     direction: DismissDirection.endToStart,

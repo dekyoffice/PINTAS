@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -39,7 +40,6 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
   bool _sentFlash = false;
   bool _didInitialScroll = false;
   Timer? _sentTimer;
-  Timer? _pollTimer;
   String? _pendingName;
   String? _pendingPath;
   StreamSubscription<RealtimeEvent>? _realtimeSub;
@@ -49,10 +49,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
   void initState() {
     super.initState();
     _setupRealtime();
-    // Jaring pengaman bila websocket realtime tidak aktif: pesan baru dari
-    // pengadu tetap masuk tanpa perlu menarik-refresh halaman chat.
-    _pollTimer = Timer.periodic(const Duration(seconds: 5), (_) => _poll());
-    // Chat juga disegarkan oleh event websocket (MessageCreated/TicketUpdated).
+    // Chat disegarkan oleh event websocket (MessageCreated/TicketUpdated).
     // Tandai tiket ini sudah pernah dibuka (untuk logika warna setelah dibaca)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref
@@ -112,33 +109,10 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
     );
   }
 
-  Future<void> _poll() async {
-    if (!mounted) return;
-    final controller = ref.read(
-      ticketDetailControllerProvider(widget.ticketId).notifier,
-    );
-    final before = ref
-        .read(ticketDetailControllerProvider(widget.ticketId))
-        .valueOrNull
-        ?.messages
-        .length;
-    await controller.sync();
-    if (!mounted) return;
-    final after = ref
-        .read(ticketDetailControllerProvider(widget.ticketId))
-        .valueOrNull
-        ?.messages
-        .length;
-    if (before != null && after != null && after > before) {
-      _scrollToBottom();
-    }
-  }
-
   @override
   void dispose() {
     _realtimeSub?.cancel();
     _sentTimer?.cancel();
-    _pollTimer?.cancel();
     // Jangan pakai ref di dispose (Riverpod melempar StateError bila widget
     // sudah dilepas) — pakai instance service yang sudah disimpan.
     _realtimeService?.unsubscribe('private-ticket.${widget.ticketId}');
@@ -389,6 +363,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
     }
   }
 
+
   void _showTransferDialog() {
     final state = ref.read(ticketDetailControllerProvider(widget.ticketId));
     final ticket = state.valueOrNull?.ticket;
@@ -396,65 +371,45 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
 
     final alasanController = TextEditingController();
     List<Bidang>? bidangList;
+    List<Category>? layananList;
     Bidang? selectedBidang;
-    BidangDetail? selectedBidangDetail;
-    BidangTim? selectedTim;
-    PegawaiRef? selectedPegawai;
-    bool loadingBidang = true;
-    bool loadingDetail = false;
+    Category? selectedLayanan;
+    bool loading = true;
+
+    // Preselect current layanan if any
+    final currentLayananId = ticket.kategori?.id;
 
     showDialog<void>(
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (dialogContext, setDialogState) {
-          if (bidangList == null && loadingBidang) {
-            ref
-                .read(ticketRepositoryProvider)
-                .fetchBidang()
-                .then((list) {
-                  if (dialogContext.mounted) {
-                    setDialogState(() {
-                      bidangList = list;
-                      loadingBidang = false;
-                    });
+          if (bidangList == null && loading) {
+            Future.wait([
+              ref.read(ticketRepositoryProvider).fetchBidang(),
+              ref.read(ticketRepositoryProvider).fetchCategories(),
+            ]).then((results) {
+              if (!dialogContext.mounted) return;
+              final bidangs = results[0] as List<Bidang>;
+              final layanans = results[1] as List<Category>;
+              Category? pre;
+              if (currentLayananId != null) {
+                for (final l in layanans) {
+                  if (l.id == currentLayananId) {
+                    pre = l;
+                    break;
                   }
-                })
-                .catchError((e) {
-                  if (dialogContext.mounted) {
-                    setDialogState(() => loadingBidang = false);
-                  }
-                });
-          }
-
-          void onBidangChanged(Bidang? value) {
-            setDialogState(() {
-              selectedBidang = value;
-              selectedTim = null;
-              selectedPegawai = null;
-              selectedBidangDetail = null;
-              if (value != null && value.id != null) {
-                loadingDetail = true;
-                ref
-                    .read(ticketRepositoryProvider)
-                    .fetchBidangDetail(value.id!)
-                    .then((detail) {
-                      if (dialogContext.mounted) {
-                        setDialogState(() {
-                          selectedBidangDetail = detail;
-                          loadingDetail = false;
-                        });
-                      }
-                    })
-                    .catchError((e) {
-                      if (dialogContext.mounted) {
-                        setDialogState(() => loadingDetail = false);
-                      }
-                    });
+                }
               }
+              setDialogState(() {
+                bidangList = bidangs;
+                layananList = layanans;
+                selectedLayanan = pre;
+                loading = false;
+              });
+            }).catchError((_) {
+              if (dialogContext.mounted) setDialogState(() => loading = false);
             });
           }
-
-          final timList = selectedBidangDetail?.tims ?? [];
 
           return AlertDialog(
             title: const Text('Oper Aduan'),
@@ -466,15 +421,35 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Bidang',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey,
-                      ),
+                      'Ubah Layanan *',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey),
                     ),
                     const SizedBox(height: 4),
-                    if (loadingBidang)
+                    if (loading)
+                      const LinearProgressIndicator()
+                    else
+                      DropdownButtonFormField<Category>(
+                        initialValue: selectedLayanan,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                          border: OutlineInputBorder(),
+                          hintText: 'Pilih layanan',
+                        ),
+                        items: (layananList ?? [])
+                            .map((l) => DropdownMenuItem(
+                                  value: l,
+                                  child: Text(l.namaKategori ?? '-', overflow: TextOverflow.ellipsis),
+                                ))
+                            .toList(),
+                        onChanged: (v) => setDialogState(() => selectedLayanan = v),
+                      ),
+                    const SizedBox(height: 12),
+                    const Text(
+                      'Bidang Tujuan *',
+                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 4),
+                    if (loading)
                       const LinearProgressIndicator()
                     else
                       DropdownButtonFormField<Bidang>(
@@ -482,88 +457,16 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                         isExpanded: true,
                         decoration: const InputDecoration(
                           border: OutlineInputBorder(),
-                          hintText: 'Pilih bidang',
+                          hintText: 'Pilih bidang tujuan',
                         ),
                         items: (bidangList ?? [])
-                            .map(
-                              (b) => DropdownMenuItem(
-                                value: b,
-                                child: Text(
-                                  b.namaBidang ?? '-',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            )
+                            .map((b) => DropdownMenuItem(
+                                  value: b,
+                                  child: Text(b.namaBidang ?? '-', overflow: TextOverflow.ellipsis),
+                                ))
                             .toList(),
-                        onChanged: onBidangChanged,
+                        onChanged: (v) => setDialogState(() => selectedBidang = v),
                       ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Tim Tujuan',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    if (loadingDetail)
-                      const LinearProgressIndicator()
-                    else
-                      DropdownButtonFormField<BidangTim>(
-                        initialValue: selectedTim,
-                        isExpanded: true,
-                        decoration: const InputDecoration(
-                          border: OutlineInputBorder(),
-                          hintText: 'Pilih tim tujuan',
-                        ),
-                        items: timList
-                            .map(
-                              (t) => DropdownMenuItem(
-                                value: t,
-                                child: Text(
-                                  t.namaTim ?? '-',
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) => setDialogState(() {
-                          selectedTim = value;
-                          selectedPegawai = null;
-                        }),
-                      ),
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Petugas Tujuan (opsional)',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.grey,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    DropdownButtonFormField<PegawaiRef>(
-                      initialValue: selectedPegawai,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        border: OutlineInputBorder(),
-                        hintText: 'Pilih petugas (opsional)',
-                      ),
-                      items: (selectedTim?.anggota ?? [])
-                          .map(
-                            (p) => DropdownMenuItem(
-                              value: p,
-                              child: Text(
-                                p.nama ?? '-',
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: (value) =>
-                          setDialogState(() => selectedPegawai = value),
-                    ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: alasanController,
@@ -574,7 +477,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                     ),
                     const SizedBox(height: 8),
                     const Text(
-                      'Tim tujuan wajib dipilih. Petugas dapat dipilih opsional dari tim tersebut.\nOper ke bidang lain tidak menambah SLA baru — SLA 30 menit hanya berlaku saat Front Desk menugaskan aduan pertama kali.',
+                      '* Layanan dan Bidang Tujuan wajib dipilih.',
                       style: TextStyle(color: Colors.grey, fontSize: 12),
                     ),
                   ],
@@ -582,38 +485,37 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
               ),
             ),
             actions: [
-              BatalButton(onPressed: () => Navigator.pop(context)),
+              BatalButton(onPressed: () => Navigator.pop(dialogContext)),
               FilledButton(
                 onPressed: () {
-                  if (selectedTim == null || selectedTim!.id == null) {
+                  if (selectedLayanan == null || selectedLayanan!.id == null) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Tim tujuan wajib dipilih')),
+                      const SnackBar(content: Text('Layanan wajib dipilih')),
                     );
                     return;
                   }
-                  Navigator.pop(context);
+                  if (selectedBidang == null || selectedBidang!.id == null) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Bidang tujuan wajib dipilih')),
+                    );
+                    return;
+                  }
+                  final bidangNama = selectedBidang!.namaBidang ?? '-';
+                  final bidangId = selectedBidang!.id!;
+                  final layananId = selectedLayanan!.id!;
+                  final alasan = alasanController.text.trim();
+                  Navigator.pop(dialogContext);
                   _confirmTransfer(
-                    timNama: selectedTim!.namaTim ?? '-',
-                    bidangNama: selectedBidang?.namaBidang ?? '-',
-                    pegawaiNama: selectedPegawai?.nama,
-                    alasan: alasanController.text.trim(),
+                    bidangNama: bidangNama,
+                    alasan: alasan,
                     onConfirm: () async {
                       try {
                         await ref
-                            .read(
-                              ticketDetailControllerProvider(widget.ticketId)
-                                  .notifier,
-                            )
-                            .transfer(
-                              toTimId: selectedTim!.id!,
-                              toPegawaiId: selectedPegawai?.id,
-                              alasan: alasanController.text.trim(),
-                            );
+                            .read(ticketDetailControllerProvider(widget.ticketId).notifier)
+                            .transfer(toTimId: bidangId, kategoriId: layananId, alasan: alasan);
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Oper aduan berhasil'),
-                            ),
+                            const SnackBar(content: Text('Oper aduan berhasil')),
                           );
                         }
                       } on ApiException catch (e) {
@@ -635,15 +537,10 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
   }
 
   void _confirmTransfer({
-    required String timNama,
     required String bidangNama,
-    String? pegawaiNama,
     String? alasan,
     required VoidCallback onConfirm,
   }) {
-    final target = pegawaiNama != null
-        ? '$pegawaiNama (Tim $timNama, $bidangNama)'
-        : 'Tim $timNama ($bidangNama)';
     showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -652,7 +549,7 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Anda yakin ingin mengoper aduan ini ke $target?'),
+            Text('Anda yakin ingin mengoper aduan ini ke $bidangNama?'),
             if (alasan != null && alasan.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
@@ -682,9 +579,10 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        foregroundColor: Colors.white,
+        backgroundColor: ChatPalette.header,
+        foregroundColor: const Color(0xFF0F172A),
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
         titleSpacing: 0,
         leadingWidth: 120,
         leading: state.valueOrNull == null
@@ -692,31 +590,60 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
             : Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const BackButton(color: Colors.white),
+                  const BackButton(color: Color(0xFF334155)),
                   CustomerAvatar(nama: state.valueOrNull!.ticket.namaPemohon),
                 ],
               ),
         title: state.valueOrNull == null
-            ? const Text('Detail Aduan', style: TextStyle(color: Colors.white))
+            ? const Text(
+                'Detail Aduan',
+                style: TextStyle(color: Color(0xFF0F172A)),
+              )
             : WhatsAppHeader(
                 nama: state.valueOrNull!.ticket.namaPemohon,
                 nomor: state.valueOrNull!.ticket.nomorHp,
               ),
         actions: [
+          if (state.valueOrNull != null)
+            IconButton(
+              icon: const FaIcon(
+                FontAwesomeIcons.whatsapp,
+                size: 18,
+                color: ChatPalette.green,
+              ),
+              tooltip: 'Buka di WhatsApp',
+              onPressed: () async {
+                try {
+                  await openWhatsAppChat(
+                    state.valueOrNull!.ticket.nomorHp,
+                  );
+                } catch (_) {}
+              },
+            ),
           IconButton(
-            icon: const Icon(Icons.info_outline_rounded, color: Colors.white),
+            icon: const Icon(
+              Icons.info_outline_rounded,
+              color: Color(0xFF475569),
+            ),
             tooltip: 'Detail Aduan',
             onPressed: () {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) => CaseDetailsScreen(ticketId: widget.ticketId),
+                  builder: (_) => CaseDetailsScreen(
+                    ticketId: widget.ticketId,
+                    onTakeOver: _takeOver,
+                    onClose: _close,
+                    onTransfer: _showTransferDialog,
+
+                  ),
                 ),
               );
             },
           ),
           IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
+            icon: const Icon(Icons.refresh, color: Color(0xFF475569)),
+            tooltip: 'Muat ulang pesan',
             onPressed: () => ref
                 .read(ticketDetailControllerProvider(widget.ticketId).notifier)
                 .refresh(),
@@ -744,82 +671,54 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
               _scrollToBottom();
             });
           }
+          final currentUser = ref.watch(authControllerProvider).valueOrNull;
+          final readOnly = currentUser?.isSuperAdmin ?? false;
+          final isMine =
+              ticket.currentPegawai?.id != null &&
+              ticket.currentPegawai!.id == currentUser?.id;
           final needsTakeOver =
               !ticket.isClosed && ticket.currentPegawai == null;
-          final readOnly =
-              ref.watch(authControllerProvider).valueOrNull?.isSuperAdmin ??
-              false;
+          final handledByOther =
+              !ticket.isClosed && !needsTakeOver && !isMine;
+
           return Column(
             children: [
+              _ChatTicketStrip(
+                ticket: ticket,
+                showActions: isMine,
+                canEdit: !ticket.isClosed && !readOnly,
+                onTransfer: _showTransferDialog,
+                onClose: _close,
+              ),
               Expanded(
-                child: ListView(
+                child: ChatTimeline(
+                  ticket: ticket,
+                  messages: data.messages,
                   controller: _scrollController,
-                  padding: const EdgeInsets.all(12),
-                  children: [
-                    _TicketInfoCard(ticket: ticket),
-                    if (!ticket.isClosed && !readOnly) ...[
-                      const SizedBox(height: 12),
-                      _ActionBar(
-                        onTransfer: _showTransferDialog,
-                        onClose: _close,
-                      ),
-                    ],
-                    if (readOnly)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 12),
-                        child: _ReadOnlyNotice(),
-                      ),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Percakapan',
-                      style: Theme.of(context).textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 8),
-                    if (data.messages.isEmpty) ...[
-                      Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 8,
-                        ),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFEFF6FF),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFDBEAFE)),
-                        ),
-                        child: const Row(
-                          children: [
-                            Icon(
-                              Icons.smart_toy_rounded,
-                              size: 16,
-                              color: Color(0xFF2563EB),
-                            ),
-                            SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                'Chat simulasi — dari awal sampai pilih kategori (6 pesan)',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: Color(0xFF2563EB),
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      ..._dummyChat(ticket).map((m) => ChatBubble(message: m)),
-                    ] else
-                      ...data.messages.map((m) => ChatBubble(message: m)),
-                    const SizedBox(height: 8),
-                  ],
                 ),
               ),
               if (readOnly)
-                const _ReadOnlyBar()
+                const ChatFooterNotice(
+                  text:
+                      'Mode lihat saja — akun Super Admin tidak dapat mengambil alih, mengoper, membalas, atau menutup aduan.',
+                )
+              else if (ticket.isClosed)
+                const ChatFooterNotice(
+                  text:
+                      'Tiket ini sudah berstatus selesai. Percakapan chat telah diarsipkan.',
+                )
               else if (needsTakeOver)
-                _TakeOverBar(onTap: _takeOver)
+                ChatFooterNotice(
+                  text:
+                      'Tiket ini masih berstatus Menunggu di antrean umum. Ambil tiket terlebih dahulu untuk dapat membalas ke WhatsApp pemohon.',
+                  actionLabel: 'Ambil Alih Aduan',
+                  onAction: _takeOver,
+                )
+              else if (handledByOther)
+                ChatFooterNotice(
+                  text:
+                      'Sedang ditangani oleh ${ticket.currentPegawai?.nama ?? 'petugas lain'}. Mode pemantauan (Read-Only), hanya penanggung jawab yang dapat membalas pesan.',
+                )
               else
                 _MessageInputBar(
                   controller: _messageController,
@@ -827,7 +726,6 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
                   statusText: _sending
                       ? 'Mengirim...'
                       : (_sentFlash ? '✓ Terkirim' : null),
-                  enabled: !ticket.isClosed,
                   pendingName: _pendingName,
                   uploading: _uploading,
                   onAttach: _pickAttachment,
@@ -847,145 +745,159 @@ class _TicketDetailScreenState extends ConsumerState<TicketDetailScreen> {
   }
 }
 
-class _TicketInfoCard extends StatelessWidget {
-  const _TicketInfoCard({required this.ticket});
+class _ChatTicketStrip extends StatelessWidget {
+  const _ChatTicketStrip({
+    required this.ticket,
+    required this.showActions,
+    required this.canEdit,
+    required this.onTransfer,
+    required this.onClose,
+  });
 
   final Ticket ticket;
+  final bool showActions;
+  final bool canEdit;
+  final VoidCallback onTransfer;
+  final VoidCallback onClose;
+
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    ticket.nomorTiket,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-                StatusBadge(status: ticket.status),
-              ],
-            ),
-            const SizedBox(height: 12),
-            _row(Icons.person, ticket.namaPemohon),
-            if (ticket.jabatan != null && ticket.jabatan!.isNotEmpty)
-              _row(Icons.work_outline, ticket.jabatan!),
-            if (ticket.nip != null && ticket.nip!.isNotEmpty)
-              _row(Icons.badge_outlined, ticket.nip!),
-            _row(
-              Icons.account_balance_outlined,
-              '${ticket.opd} - ${ticket.kabupatenKota}',
-            ),
-            _row(Icons.phone_outlined, ticket.nomorHp),
-            if (ticket.email != null && ticket.email!.isNotEmpty)
-              _row(Icons.email_outlined, ticket.email!),
-            const Divider(height: 20),
-            _row(
-              Icons.category_outlined,
-              ticket.kategori?.namaKategori ?? 'Belum dikategorikan',
-            ),
-            _row(Icons.groups_outlined, ticket.currentTim?.namaTim ?? '-'),
-            _row(
-              Icons.person_pin,
-              ticket.currentPegawai?.nama ?? 'Belum ada pegawai',
-            ),
-            _row(Icons.schedule, DateFormatter.full(ticket.createdAt)),
-            if (ticket.isClosed)
-              _row(
-                Icons.check_circle,
-                'Ditutup ${DateFormatter.full(ticket.closedAt)}',
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _row(IconData icon, String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      color: Colors.white,
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 17, color: Colors.grey.shade500),
-          const SizedBox(width: 8),
-          Expanded(child: Text(text, style: const TextStyle(fontSize: 13.5))),
+          Row(
+            children: [
+              Text(
+                ticket.nomorTiket,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1E3A8A),
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusBadge(status: ticket.status),
+              const Spacer(),
+              Text(
+                DateFormatter.full(ticket.createdAt),
+                style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
+              ),
+            ],
+          ),
+          if (canEdit && showActions) ...[
+            const SizedBox(height: 10),
+            _ActionBar(
+              onTransfer: onTransfer,
+              onClose: onClose,
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
+/// Kolom aksi tiket: Oper/Tutup hanya muncul setelah aduan diambil petugas.
 class _ActionBar extends StatelessWidget {
-  const _ActionBar({required this.onTransfer, required this.onClose});
+  const _ActionBar({
+    required this.onTransfer,
+    required this.onClose,
+  });
 
   final VoidCallback onTransfer;
   final VoidCallback onClose;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(
-          child: _actionButton(
-            context,
-            icon: Icons.swap_horiz,
-            label: 'Oper',
-            color: AppColors.statusMenunggu,
-            onTap: onTransfer,
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: _ActionTile(
+              icon: Icons.swap_horiz_rounded,
+              label: 'Oper Aduan',
+              caption: 'Alihkan ke petugas lain',
+              color: AppColors.statusMenunggu,
+              onTap: onTransfer,
+            ),
           ),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: _actionButton(
-            context,
-            icon: Icons.check,
-            label: 'Tutup Aduan',
-            color: AppColors.statusSelesai,
-            onTap: onClose,
+          const SizedBox(width: 8),
+          Expanded(
+            child: _ActionTile(
+              icon: Icons.check_circle_outline_rounded,
+              label: 'Tutup Aduan',
+              caption: 'Tandai selesai',
+              color: AppColors.statusSelesai,
+              onTap: onClose,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
+}
 
-  Widget _actionButton(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required Color color,
-    required VoidCallback onTap,
-  }) {
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.caption,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? caption;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(12),
       child: Ink(
-        padding: const EdgeInsets.symmetric(vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 9),
         decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(10),
+          color: color.withValues(alpha: 0.08),
+          border: Border.all(color: color.withValues(alpha: 0.28)),
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, color: color, size: 20),
-            const SizedBox(height: 2),
+            Icon(icon, color: color, size: 21),
+            const SizedBox(height: 5),
             Text(
               label,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
               ),
             ),
+            if (caption != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                caption!,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: color.withValues(alpha: 0.85),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -994,129 +906,6 @@ class _ActionBar extends StatelessWidget {
 }
 
 enum _AttachAction { camera, gallery, file }
-
-/// Penanda bahwa Super Admin hanya bisa melihat aduan.
-class _ReadOnlyNotice extends StatelessWidget {
-  const _ReadOnlyNotice();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-      ),
-      child: Row(
-        children: [
-          Icon(Icons.visibility_outlined, size: 18, color: Colors.grey.shade600),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Mode lihat saja — akun Super Admin tidak dapat mengambil alih, mengoper, membalas, atau menutup aduan.',
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ReadOnlyBar extends StatelessWidget {
-  const _ReadOnlyBar();
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.lock_outline, size: 18, color: Colors.grey.shade600),
-            const SizedBox(width: 8),
-            Text(
-              'Hanya dapat melihat percakapan',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.grey.shade600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _TakeOverBar extends StatelessWidget {
-  const _TakeOverBar({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.05),
-              blurRadius: 4,
-              offset: const Offset(0, -2),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              'Anda masih bisa mengambil alih dan menugaskan diri anda untuk aduan ini',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12.5, color: Colors.grey.shade600),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 52,
-              child: FilledButton.icon(
-                onPressed: onTap,
-                icon: const Icon(Icons.person_add_outlined, size: 22),
-                label: const Text(
-                  'Ambil Alih Aduan',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
-                ),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _AttachOption extends StatelessWidget {
   const _AttachOption({
@@ -1154,7 +943,6 @@ class _MessageInputBar extends StatelessWidget {
   const _MessageInputBar({
     required this.controller,
     required this.sending,
-    required this.enabled,
     required this.statusText,
     required this.pendingName,
     required this.uploading,
@@ -1165,7 +953,6 @@ class _MessageInputBar extends StatelessWidget {
 
   final TextEditingController controller;
   final bool sending;
-  final bool enabled;
   final String? statusText;
   final String? pendingName;
   final bool uploading;
@@ -1248,14 +1035,13 @@ class _MessageInputBar extends StatelessWidget {
             Row(
               children: [
                 IconButton(
-                  onPressed: enabled && !sending ? onAttach : null,
-                  icon: const Icon(Icons.add_circle_outline, size: 28),
-                  tooltip: 'Lampirkan berkas',
+                  onPressed: sending ? null : onAttach,
+                  icon: const Icon(Icons.image_outlined, size: 26),
+                  tooltip: 'Lampirkan foto / berkas',
                 ),
                 Expanded(
                   child: TextField(
                     controller: controller,
-                    enabled: enabled,
                     minLines: 1,
                     maxLines: 4,
                     textInputAction: TextInputAction.send,
@@ -1266,9 +1052,7 @@ class _MessageInputBar extends StatelessWidget {
                       height: 1.4,
                     ),
                     decoration: InputDecoration(
-                      hintText: enabled
-                          ? 'Ketik pesan...'
-                          : 'Aduan telah ditutup',
+                      hintText: 'Ketik pesan balasan (atau kirim foto)...',
                       hintStyle: const TextStyle(
                         color: AppColors.textTertiary,
                         fontSize: 14,
@@ -1298,19 +1082,34 @@ class _MessageInputBar extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 6),
-                IconButton.filled(
-                  onPressed: sending || !enabled ? null : onSend,
+                FilledButton.icon(
+                  onPressed: sending ? null : onSend,
                   icon: sending
                       ? const SizedBox(
-                          width: 18,
-                          height: 18,
+                          width: 16,
+                          height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
                             color: Colors.white,
                           ),
                         )
-                      : const Icon(Icons.send),
-                  color: Colors.white,
+                      : const FaIcon(FontAwesomeIcons.paperPlane, size: 14),
+                  label: const Text('KIRIM'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: ChatPalette.green,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -1321,56 +1120,3 @@ class _MessageInputBar extends StatelessWidget {
   }
 }
 
-List<Message> _dummyChat(Ticket ticket) {
-  final now = DateTime.now();
-  final nama = ticket.namaPemohon.split(' ').first;
-  final kategori = ticket.kategori?.namaKategori ?? 'Aduan';
-  return [
-    Message(
-      id: 1,
-      ticketId: ticket.id,
-      senderType: 'sistem',
-      isiPesan:
-          'Halo $nama, selamat datang di PINTAS. Silakan kirimkan data diri Anda dengan format:\nNama | NIP | Jabatan | OPD | Kota | Email',
-      createdAt: now.subtract(const Duration(minutes: 12)),
-    ),
-    Message(
-      id: 2,
-      ticketId: ticket.id,
-      senderType: 'pengguna',
-      isiPesan:
-          '$nama | ${ticket.nip ?? "-"} | ${ticket.jabatan ?? "-"} | ${ticket.opd} | ${ticket.kabupatenKota} | ${ticket.email ?? "-"}',
-      createdAt: now.subtract(const Duration(minutes: 10)),
-    ),
-    Message(
-      id: 3,
-      ticketId: ticket.id,
-      senderType: 'sistem',
-      isiPesan: 'Terima kasih. Silakan pilih layanan:\n1. Reset Password\n2. Gangguan Jaringan\n3. Kendala Aplikasi\nKetik angka pilihan.',
-      createdAt: now.subtract(const Duration(minutes: 8)),
-    ),
-    Message(
-      id: 4,
-      ticketId: ticket.id,
-      senderType: 'pengguna',
-      isiPesan: '1',
-      createdAt: now.subtract(const Duration(minutes: 7)),
-    ),
-    Message(
-      id: 5,
-      ticketId: ticket.id,
-      senderType: 'sistem',
-      isiPesan:
-          'Anda memilih: $kategori. Aduan Anda akan diteruskan ke ${ticket.currentTim?.namaTim ?? "Tim terkait"}. Silakan jelaskan masalah Anda.',
-      createdAt: now.subtract(const Duration(minutes: 6)),
-    ),
-    Message(
-      id: 6,
-      ticketId: ticket.id,
-      senderType: 'pengguna',
-      isiPesan:
-          'Saya ingin bantuan terkait $kategori, tidak bisa login, mohon dibantu secepatnya.',
-      createdAt: now.subtract(const Duration(minutes: 5)),
-    ),
-  ];
-}

@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -45,15 +44,6 @@ class _TicketListScreenState extends ConsumerState<TicketListScreen>
           .read(ticketListControllerProvider.notifier)
           .applyFilter(const TicketFilter(unassigned: true));
     });
-  }
-
-  Future<void> _poll() async {
-    if (!mounted) return;
-    final state = ref.read(ticketListControllerProvider);
-    if (state.isRefreshing) return;
-    await ref.read(ticketListControllerProvider.notifier).refresh();
-    if (!mounted) return;
-    _loadCounts();
   }
 
   @override
@@ -465,7 +455,6 @@ class _TicketListScreenState extends ConsumerState<TicketListScreen>
 
 class _TicketTile extends StatelessWidget {
   const _TicketTile({
-    super.key,
     required this.ticket,
     required this.isUnassigned,
     required this.onTap,

@@ -62,19 +62,34 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
                       ),
                       subtitle: Text(
                         '${category.bidangNama ?? 'Tanpa bidang'}'
-                        '${category.defaultTimNama != null ? ' • ${category.defaultTimNama}' : ''}',
+                        '${category.defaultTimNama != null ? ' • ${category.defaultTimNama}' : ''}'
+                        '${category.statusAktif ? '' : ' • Nonaktif'}',
                       ),
-                      trailing: PopupMenuButton<String>(
-                        onSelected: (value) {
-                          if (value == 'edit') {
-                            _showForm(context, ref, category: category);
-                          } else if (value == 'delete') {
-                            _confirmDelete(context, ref, category);
-                          }
-                        },
-                        itemBuilder: (context) => const [
-                          PopupMenuItem(value: 'edit', child: Text('Ubah')),
-                          PopupMenuItem(value: 'delete', child: Text('Hapus')),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Switch(
+                            value: category.statusAktif,
+                            onChanged: (value) => _toggleActive(
+                              context,
+                              ref,
+                              category,
+                              value,
+                            ),
+                          ),
+                          PopupMenuButton<String>(
+                            onSelected: (value) {
+                              if (value == 'edit') {
+                                _showForm(context, ref, category: category);
+                              } else if (value == 'delete') {
+                                _confirmDelete(context, ref, category);
+                              }
+                            },
+                            itemBuilder: (context) => const [
+                              PopupMenuItem(value: 'edit', child: Text('Ubah')),
+                              PopupMenuItem(value: 'delete', child: Text('Hapus')),
+                            ],
+                          ),
                         ],
                       ),
                     ),
@@ -83,6 +98,36 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               ),
       ),
     );
+  }
+
+  Future<void> _toggleActive(
+    BuildContext context,
+    WidgetRef ref,
+    AdminCategory category,
+    bool statusAktif,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(adminRepositoryProvider).updateCategory(
+            category.id,
+            namaKategori: category.namaKategori,
+            bidangId: category.bidangId,
+            defaultTimId: category.defaultTimId,
+            statusAktif: statusAktif,
+          );
+      await ref.read(categoriesControllerProvider.notifier).refresh();
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            statusAktif
+                ? 'Kategori "${category.namaKategori}" diaktifkan.'
+                : 'Kategori "${category.namaKategori}" dinonaktifkan.',
+          ),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(e.toString())));
+    }
   }
 
   Future<void> _showForm(

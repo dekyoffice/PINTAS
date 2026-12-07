@@ -11,8 +11,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../shared/models/user.dart';
 import '../../../shared/widgets/app_error_view.dart';
 import '../../../shared/widgets/app_logo_loader.dart';
-import '../../admin/models/admin_models.dart';
-import '../../admin/providers/admin_providers.dart';
 import '../../auth/providers/auth_providers.dart';
 
 import 'package:go_router/go_router.dart';
@@ -37,6 +35,7 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   Timer? _refreshDebounce;
+  int? _selectedBidangId;
 
   @override
   void initState() {
@@ -74,7 +73,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
   }
 
   void _openStatistics() {
-    ref.read(homeTabControllerProvider.notifier).setIndex(3);
+    // Statistik kini berada di bagian bawah halaman Arsip.
+    ref.read(homeTabControllerProvider.notifier).setIndex(2);
   }
 
   void _openBidang(BidangSummary bidang) {
@@ -88,15 +88,13 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       );
       return;
     }
-    ref.read(selectedBidangIdProvider.notifier).select(bidang.id);
-    ref.read(dashboardModeControllerProvider.notifier).showBidang();
+    setState(() => _selectedBidangId = bidang.id);
   }
 
   @override
   Widget build(BuildContext context) {
     final user = ref.watch(authControllerProvider).valueOrNull;
     final state = ref.watch(dashboardOverviewControllerProvider);
-    final mode = ref.watch(dashboardModeControllerProvider);
 
     ref.listen<AsyncValue<RealtimeEvent>>(realtimeEventsProvider, (prev, next) {
       final event = next.valueOrNull;
@@ -116,93 +114,49 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       }
     });
 
+    // Pegawai / anggota tim langsung melihat dashboard bidangnya sendiri.
+    // Super admin (tanpa bidang) melihat ringkasan seluruh bidang.
+    final bidangId = user?.bidangId;
+    final showBidangOtomatis =
+        user != null && !user.isSuperAdmin && bidangId != null;
+
+    if (showBidangOtomatis) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(child: DashboardBidangScreen(bidangId: bidangId)),
+      );
+    }
+
+    if (_selectedBidangId != null) {
+      return Scaffold(
+        backgroundColor: AppColors.background,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
+                child: Row(
+                  children: [
+                    TextButton.icon(
+                      onPressed: () => setState(() => _selectedBidangId = null),
+                      icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                      label: const Text('Kembali ke Beranda'),
+                    ),
+                  ],
+                ),
+              ),
+              Expanded(
+                child: DashboardBidangScreen(bidangId: _selectedBidangId!),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
-              child: SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(
-                    value: 0,
-                    label: Text('Utama'),
-                    icon: Icon(Icons.dashboard_rounded, size: 18),
-                  ),
-                  ButtonSegment(
-                    value: 1,
-                    label: Text('Bidang'),
-                    icon: Icon(Icons.layers_outlined, size: 18),
-                  ),
-                ],
-                selected: {mode},
-                onSelectionChanged: (selection) {
-                  final controller = ref.read(
-                    dashboardModeControllerProvider.notifier,
-                  );
-                  if (selection.first == 0) {
-                    controller.showUtama();
-                  } else {
-                    controller.showBidang();
-                  }
-                },
-                showSelectedIcon: false,
-                expandedInsets: EdgeInsets.zero,
-              ),
-            ),
-            Expanded(
-              child: mode == 0
-                  ? _buildBody(user, state)
-                  : _buildBidangView(user),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBidangView(User? user) {
-    final bidangList =
-        ref.watch(referenceListsProvider).valueOrNull?.bidang ??
-        const <AdminBidang>[];
-    final allowed = (user?.isSuperAdmin ?? false)
-        ? bidangList
-        : bidangList.where((b) => b.id == user?.bidangId).toList();
-    final selected = ref.watch(selectedBidangIdProvider);
-    final effectiveId =
-        selected ?? (allowed.isNotEmpty ? allowed.first.id : null);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (user?.isSuperAdmin ?? false)
-          SizedBox(
-            height: 52,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              children: [
-                for (final b in allowed)
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      label: Text(b.namaBidang),
-                      selected: b.id == effectiveId,
-                      onSelected: (_) => ref
-                          .read(selectedBidangIdProvider.notifier)
-                          .select(b.id),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        Expanded(
-          child: effectiveId == null
-              ? const AppErrorView(message: 'Belum ada bidang.')
-              : DashboardBidangScreen(bidangId: effectiveId),
-        ),
-      ],
+      body: SafeArea(child: _buildBody(user, state)),
     );
   }
 
@@ -301,7 +255,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
 }
 
 class _DashboardHeader extends ConsumerWidget {
-  const _DashboardHeader({super.key, required this.user});
+  const _DashboardHeader({required this.user});
 
   final User? user;
 

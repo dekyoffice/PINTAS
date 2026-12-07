@@ -6,13 +6,9 @@ import '../../features/auth/presentation/login_screen.dart';
 import '../../features/auth/presentation/splash_screen.dart';
 import '../../features/auth/providers/auth_providers.dart';
 import '../../features/admin/presentation/admin_home_screen.dart';
-import '../../features/admin/presentation/activity_log_screen.dart';
 import '../../features/admin/presentation/bidang_detail_screen.dart';
 import '../../features/admin/presentation/bidang_screen.dart';
 import '../../features/admin/presentation/categories_screen.dart';
-import '../../features/admin/presentation/chatbot_messages_screen.dart';
-import '../../features/admin/presentation/tim_detail_screen.dart';
-import '../../features/admin/presentation/tims_screen.dart';
 import '../../features/admin/presentation/user_form_screen.dart';
 import '../../features/admin/presentation/users_screen.dart';
 import '../../features/dashboard/presentation/home_shell.dart';
@@ -114,17 +110,6 @@ class AppRouter {
               UserFormScreen(userId: int.parse(state.pathParameters['id']!)),
         ),
         GoRoute(
-          path: RoutePaths.adminTims,
-          builder: (context, state) => const TimsScreen(),
-        ),
-        GoRoute(
-          path: '/admin/tims/detail/:id',
-          builder: (context, state) => TimDetailScreen(
-            timId: int.parse(state.pathParameters['id']!),
-            timName: state.extra as String? ?? 'Tim',
-          ),
-        ),
-        GoRoute(
           path: RoutePaths.adminBidang,
           builder: (context, state) => const BidangScreen(),
         ),
@@ -138,14 +123,6 @@ class AppRouter {
         GoRoute(
           path: RoutePaths.adminCategories,
           builder: (context, state) => const CategoriesScreen(),
-        ),
-        GoRoute(
-          path: RoutePaths.adminActivityLogs,
-          builder: (context, state) => const ActivityLogScreen(),
-        ),
-        GoRoute(
-          path: RoutePaths.adminChatbotMessages,
-          builder: (context, state) => const ChatbotMessagesScreen(),
         ),
         GoRoute(
           path: RoutePaths.notifications,

@@ -158,6 +158,7 @@ class Ticket {
     this.labels = const [],
     this.priority,
     this.hasRead = false,
+    this.keluhan,
   });
 
   final int id;
@@ -182,6 +183,7 @@ class Ticket {
   final List<Label> labels;
   final dynamic priority;
   final bool hasRead;
+  final String? keluhan;
 
   bool get isClosed => status == 'selesai';
   bool get needReply => unreadCount > 0 && !isClosed;
@@ -221,6 +223,7 @@ class Ticket {
           : const [],
       priority: json['priority'],
       hasRead: json['has_read'] as bool? ?? false,
+      keluhan: json['keluhan']?.toString(),
     );
   }
 }

@@ -12,8 +12,6 @@ class StatisticsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final statistics = ref.watch(statisticsControllerProvider);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Statistik'),
@@ -24,60 +22,214 @@ class StatisticsScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: statistics.when(
-        loading: () => const AppLogoLoader(
-          label: 'Memuat statistik...',
-          logoWidthFactor: 0.14,
-          logoMinWidth: 44,
-          logoMaxWidth: 80,
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(statisticsControllerProvider),
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          children: const [StatisticsContent()],
         ),
-        error: (error, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(Icons.cloud_off, size: 48, color: Colors.grey),
-                const SizedBox(height: 12),
-                Text(error.toString(), textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  onPressed: () => ref.invalidate(statisticsControllerProvider),
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Coba Lagi'),
-                ),
-              ],
+      ),
+    );
+  }
+}
+
+/// Bagian statistik untuk ditempatkan di bagian paling bawah halaman Arsip.
+class StatisticsSection extends ConsumerWidget {
+  const StatisticsSection({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 4,
+              height: 18,
+              decoration: BoxDecoration(
+                color: AppColors.primary,
+                borderRadius: BorderRadius.circular(99),
+              ),
             ),
+            const SizedBox(width: 8),
+            Text(
+              'Statistik Aduan',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w800,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const Spacer(),
+            IconButton(
+              tooltip: 'Muat ulang statistik',
+              icon: const Icon(Icons.refresh_rounded, size: 20),
+              onPressed: () => ref.invalidate(statisticsControllerProvider),
+            ),
+          ],
+        ),
+        const Text(
+          'Tren, kategori, dan performa tim',
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 12),
+        const StatisticsContent(padding: EdgeInsets.zero),
+      ],
+    );
+  }
+}
+
+/// Isi statistik tanpa Scaffold agar bisa disematkan di halaman lain.
+class StatisticsContent extends ConsumerWidget {
+  const StatisticsContent({
+    super.key,
+    this.padding = const EdgeInsets.fromLTRB(16, 16, 16, 24),
+  });
+
+  final EdgeInsets padding;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statistics = ref.watch(statisticsControllerProvider);
+
+    return statistics.when(
+      loading: () => Padding(
+        padding: padding,
+        child: const SizedBox(
+          height: 180,
+          child: AppLogoLoader(
+            label: 'Memuat statistik...',
+            logoWidthFactor: 0.14,
+            logoMinWidth: 44,
+            logoMaxWidth: 80,
           ),
         ),
-        data: (data) {
-          return RefreshIndicator(
-            onRefresh: () async => ref.invalidate(statisticsControllerProvider),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 110),
-              children: [
-                _SectionTitle('Tren Aduan'),
-                _TrendChart(
-                  daily: data.daily,
-                  weekly: data.weekly,
-                  monthly: data.monthly,
-                  yearly: data.yearly,
-                ),
-                const SizedBox(height: 20),
-                _SectionTitle('Per Kategori'),
-                _CategoryChart(categories: data.categories),
-                const SizedBox(height: 20),
-                _SectionTitle('Performa Tim'),
-                _RankingList(items: data.teams),
-                const SizedBox(height: 20),
-                _SectionTitle('Performa Pegawai'),
-                _RankingList(items: data.users),
-                const SizedBox(height: 8),
-              ],
+      ),
+      error: (error, _) => Padding(
+        padding: padding,
+        child: _StatsError(
+          message: error.toString(),
+          onRetry: () => ref.invalidate(statisticsControllerProvider),
+        ),
+      ),
+      data: (data) {
+        return Padding(
+          padding: padding,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _SectionTitle('Tren Aduan'),
+              _TrendChart(
+                daily: data.daily,
+                weekly: data.weekly,
+                monthly: data.monthly,
+                yearly: data.yearly,
+              ),
+              const SizedBox(height: 20),
+              _SectionTitle('Per Kategori'),
+              _CategoryChart(categories: data.categories),
+              const SizedBox(height: 20),
+              _SectionTitle('Performa Tim'),
+              _RankingList(items: data.teams),
+              const SizedBox(height: 20),
+              _SectionTitle('Performa Pegawai'),
+              _RankingList(items: data.users),
+              const SizedBox(height: 8),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _StatsError extends StatelessWidget {
+  const _StatsError({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            const Icon(Icons.cloud_off, size: 42, color: Colors.grey),
+            const SizedBox(height: 10),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.textSecondary),
             ),
-          );
-        },
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh, size: 18),
+              label: const Text('Coba Lagi'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class StatisticsPanel extends ConsumerWidget {
+  const StatisticsPanel({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final statistics = ref.watch(statisticsControllerProvider);
+    return statistics.when(
+      loading: () => const AppLogoLoader(
+        label: 'Memuat statistik...',
+        logoWidthFactor: 0.14,
+        logoMinWidth: 44,
+        logoMaxWidth: 80,
+      ),
+      error: (error, _) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off, size: 48, color: Colors.grey),
+              const SizedBox(height: 12),
+              Text(error.toString(), textAlign: TextAlign.center),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: () => ref.invalidate(statisticsControllerProvider),
+                icon: const Icon(Icons.refresh),
+                label: const Text('Coba Lagi'),
+              ),
+            ],
+          ),
+        ),
+      ),
+      data: (data) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _SectionTitle('Tren Aduan'),
+          _TrendChart(
+            daily: data.daily,
+            weekly: data.weekly,
+            monthly: data.monthly,
+            yearly: data.yearly,
+          ),
+          const SizedBox(height: 20),
+          _SectionTitle('Per Kategori'),
+          _CategoryChart(categories: data.categories),
+          const SizedBox(height: 20),
+          _SectionTitle('Performa Tim'),
+          _RankingList(items: data.teams),
+          const SizedBox(height: 20),
+          _SectionTitle('Performa Pegawai'),
+          _RankingList(items: data.users),
+          const SizedBox(height: 8),
+        ],
       ),
     );
   }
@@ -197,10 +349,7 @@ class _TrendChartState extends State<_TrendChart> {
               style: const ButtonStyle(visualDensity: VisualDensity.compact),
             ),
             const SizedBox(height: 16),
-            SizedBox(
-              height: 220,
-              child: _buildBarChart(items, maxTotal, step),
-            ),
+            SizedBox(height: 220, child: _buildBarChart(items, maxTotal, step)),
           ],
         ),
       ),
