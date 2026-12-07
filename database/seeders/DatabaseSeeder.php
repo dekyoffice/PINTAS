@@ -16,17 +16,19 @@ class DatabaseSeeder extends Seeder
     {
         // Insert Bidang Staf
         DB::table('bidang_staf')->insert([
-            ['nama_bidang' => 'Bidang Jaringan'],
-            ['nama_bidang' => 'Bidang Aplikasi'],
+            ['id' => 1, 'nama_bidang' => 'Bidang Informasi Publik', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 2, 'nama_bidang' => 'Bidang Komunikasi Publik', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 3, 'nama_bidang' => 'Bidang Aplikasi Informatika', 'created_at' => now(), 'updated_at' => now()],
+            ['id' => 4, 'nama_bidang' => 'Bidang Persandian dan Statistik', 'created_at' => now(), 'updated_at' => now()],
         ]);
 
         // Insert Master Layanan
         DB::table('layanan')->insert([
-            ['nama_layanan' => 'Perbaikan Jaringan', 'status_aktif' => true],
-            ['nama_layanan' => 'Pembuatan Akun', 'status_aktif' => true],
+            ['nama_layanan' => 'Perbaikan Jaringan', 'status_aktif' => true, 'created_at' => now(), 'updated_at' => now()],
+            ['nama_layanan' => 'Pembuatan Akun', 'status_aktif' => true, 'created_at' => now(), 'updated_at' => now()],
         ]);
 
-        // Membuat akun perdana untuk Admin
+        // Akun Admin
         User::create([
             'name' => 'Administrator',
             'username' => 'admin',
@@ -34,8 +36,8 @@ class DatabaseSeeder extends Seeder
             'password' => Hash::make('password123'),
             'role' => 'admin',
         ]);
-        
-        // Opsional: Membuat akun dummy untuk Front Desk dan Staf
+
+        // Akun Front Desk
         User::create([
             'name' => 'Petugas Front Desk',
             'username' => 'frontdesk',
@@ -43,14 +45,25 @@ class DatabaseSeeder extends Seeder
             'password' => Hash::make('password123'),
             'role' => 'front_desk',
         ]);
-        
+
+        // Staf Bidang Aplikasi Informatika
         User::create([
-            'name' => 'Staf Bidang Jaringan',
+            'name' => 'Staf Bidang Aplikasi Informatika',
             'username' => 'staf',
             'email' => 'staf@pintas.com',
             'password' => Hash::make('password123'),
             'role' => 'staf_bidang',
-            'bidang_id' => 1,
+            'bidang_id' => 3,
+        ]);
+
+        // Staf 2 Bidang Aplikasi Informatika
+        User::create([
+            'name' => 'Staf 2 Bidang Aplikasi Informatika',
+            'username' => 'staf2',
+            'email' => 'staf2@pintas.com',
+            'password' => Hash::make('password123'),
+            'role' => 'staf_bidang',
+            'bidang_id' => 3,
         ]);
     }
 }

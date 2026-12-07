@@ -28,16 +28,26 @@ class BidangController extends Controller
     {
         $bidang->load(['users.bidangStaf']);
 
+        $anggota = $bidang->users
+            ->map(fn ($user) => ApiPresenter::adminUser($user))
+            ->values();
+
         return response()->json([
             'data' => [
                 'id' => $bidang->id,
                 'nama_bidang' => $bidang->nama_bidang,
-                'jumlah_tim' => 0,
+                'jumlah_tim' => 1,
                 'jumlah_anggota' => $bidang->users->count(),
-                'tims' => [],
-                'anggota' => $bidang->users
-                    ->map(fn ($user) => ApiPresenter::adminUser($user))
-                    ->values(),
+                'tims' => [
+                    [
+                        'id' => $bidang->id,
+                        'nama_tim' => $bidang->nama_bidang,
+                        'deskripsi' => null,
+                        'jumlah_anggota' => $bidang->users->count(),
+                        'anggota' => $anggota,
+                    ],
+                ],
+                'anggota' => $anggota,
             ],
         ]);
     }

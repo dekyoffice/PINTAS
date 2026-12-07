@@ -15,11 +15,17 @@ class AuthController extends Controller
     public function login(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'email' => ['required', 'email'],
+            'username' => ['nullable', 'string', 'max:255', 'required_without:email'],
+            'email' => ['nullable', 'string', 'max:255', 'required_without:username'],
             'password' => ['required'],
         ]);
 
-        $user = User::where('email', $data['email'])->first();
+        // Satu kolom login bisa berisi username atau email.
+        $identifier = trim((string) ($data['username'] ?? $data['email'] ?? ''));
+
+        $user = User::where('username', $identifier)
+            ->orWhere('email', $identifier)
+            ->first();
 
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             return response()->json([

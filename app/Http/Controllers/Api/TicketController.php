@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\MessageCreated;
+use App\Events\TicketUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\LampiranTiket;
 use App\Models\NotifikasiInternal;
@@ -10,6 +12,7 @@ use App\Models\Ticket;
 use App\Models\User;
 use App\Models\WaLog;
 use App\Support\ApiPresenter;
+use App\Support\Broadcast;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,7 +52,12 @@ class TicketController extends Controller
         }
 
         if ($bidang = $request->query('bidang')) {
-            $query->whereHas('user', fn ($q) => $q->where('bidang_id', $bidang));
+            // Antrean menunggu belum memiliki petugas, tetapi tetap harus
+            // terlihat pada dashboard bidang (sama seperti ringkasannya).
+            $query->where(function ($q) use ($bidang) {
+                $q->whereHas('user', fn ($u) => $u->where('bidang_id', $bidang))
+                    ->orWhereNull('user_id');
+            });
         }
 
         if ($search = trim((string) $request->query('search'))) {
@@ -137,6 +145,8 @@ class TicketController extends Controller
                     ]);
                 }
             });
+
+            Broadcast::safe(new TicketUpdated($ticket->fresh(), 'update'));
         }
 
         return response()->json(['data' => ApiPresenter::ticket($ticket->fresh())]);
@@ -166,6 +176,8 @@ class TicketController extends Controller
             ]);
         });
 
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'takeover'));
+
         return response()->json(['data' => ApiPresenter::ticket($ticket->fresh())]);
     }
 
@@ -175,6 +187,8 @@ class TicketController extends Controller
             'to_tim_id' => ['nullable', 'exists:bidang_staf,id'],
             'to_pegawai_id' => ['nullable', 'exists:users,id'],
             'alasan_oper' => ['nullable', 'string', 'max:500'],
+            'kategori_id' => ['nullable', 'exists:layanan,id'],
+            'id_layanan' => ['nullable', 'exists:layanan,id'],
         ]);
 
         $target = null;
@@ -195,13 +209,20 @@ class TicketController extends Controller
         }
 
         $actor = $request->user();
+        $notification = null;
 
-        DB::transaction(function () use ($ticket, $target, $actor, $data) {
-            $ticket->update([
+        $layananId = $data['kategori_id'] ?? $data['id_layanan'] ?? null;
+
+        DB::transaction(function () use ($ticket, $target, $actor, $data, &$notification, $layananId) {
+            $payload = [
                 'user_id' => $target->id,
                 'status' => 'progress',
                 'assigned_at' => now(),
-            ]);
+            ];
+            if ($layananId) {
+                $payload['id_layanan'] = $layananId;
+            }
+            $ticket->update($payload);
 
             RiwayatTiket::create([
                 'ticket_id' => $ticket->id,
@@ -209,7 +230,7 @@ class TicketController extends Controller
                 'aksi' => 'dialihkan',
             ]);
 
-            NotifikasiInternal::create([
+            $notification = NotifikasiInternal::create([
                 'user_id' => $target->id,
                 'judul' => "Tiket #{$ticket->id} telah dialihkan kepada Anda oleh {$actor->name}"
                     .(! empty($data['alasan_oper']) ? ". Catatan: {$data['alasan_oper']}" : ''),
@@ -217,7 +238,13 @@ class TicketController extends Controller
             ]);
         });
 
-        return response()->json(['data' => ApiPresenter::ticket($ticket->fresh())]);
+        $fresh = $ticket->fresh();
+        Broadcast::safe(new TicketUpdated($fresh, 'transfer'));
+        if ($notification) {
+            Broadcast::safe(new \App\Events\NotificationCreated($notification));
+        }
+
+        return response()->json(['data' => ApiPresenter::ticket($fresh)]);
     }
 
     public function close(Request $request, Ticket $ticket): JsonResponse
@@ -240,6 +267,8 @@ class TicketController extends Controller
             ]);
         });
 
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'close'));
+
         return response()->json(['data' => ApiPresenter::ticket($ticket->fresh())]);
     }
 
@@ -247,8 +276,9 @@ class TicketController extends Controller
     {
         $user = $request->user();
         $previousUserId = $ticket->user_id;
+        $notification = null;
 
-        DB::transaction(function () use ($ticket, $user, $previousUserId) {
+        DB::transaction(function () use ($ticket, $user, $previousUserId, &$notification) {
             $ticket->update([
                 'user_id' => null,
                 'status' => 'open',
@@ -262,13 +292,18 @@ class TicketController extends Controller
             ]);
 
             if ($previousUserId) {
-                NotifikasiInternal::create([
+                $notification = NotifikasiInternal::create([
                     'user_id' => $previousUserId,
                     'judul' => "Tiket #{$ticket->id} telah ditarik kembali ke antrean oleh {$user->name}",
                     'is_read' => false,
                 ]);
             }
         });
+
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'return'));
+        if ($notification) {
+            Broadcast::safe(new \App\Events\NotificationCreated($notification));
+        }
 
         return response()->json(['data' => ApiPresenter::ticket($ticket->fresh())]);
     }
@@ -323,6 +358,8 @@ class TicketController extends Controller
             'message' => $content,
         ]);
 
+        Broadcast::safe(new MessageCreated($ticket, $log));
+
         return response()->json(['data' => ApiPresenter::message($log, $ticket)]);
     }
 
@@ -345,6 +382,8 @@ class TicketController extends Controller
                     'aksi' => 'update_label',
                 ]);
             });
+
+            Broadcast::safe(new TicketUpdated($ticket->fresh(), 'label_added'));
         }
 
         return response()->json(['data' => ApiPresenter::ticket($ticket->fresh())]);
@@ -360,6 +399,8 @@ class TicketController extends Controller
                 'user_id' => $request->user()->id,
                 'aksi' => 'update_label',
             ]);
+
+            Broadcast::safe(new TicketUpdated($ticket->fresh(), 'label_removed'));
         }
 
         return response()->json(['data' => ApiPresenter::ticket($ticket->fresh())]);

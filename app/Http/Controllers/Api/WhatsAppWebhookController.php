@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Events\MessageCreated;
+use App\Events\TicketCreated;
 use App\Http\Controllers\Controller;
 use App\Models\RiwayatTiket;
 use App\Models\Ticket;
@@ -9,6 +11,7 @@ use App\Models\WaLog;
 use App\Services\CatalogResolver;
 use App\Services\ComplaintFormatParser;
 use App\Services\FoonteService;
+use App\Support\Broadcast;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +69,18 @@ class WhatsAppWebhookController extends Controller
             ]);
 
             Log::info("Pesan dari {$sender} berhasil dimasukkan ke riwayat chat tiket #{$activeTicket->id}.");
+
+            Broadcast::safe(new MessageCreated($activeTicket, $waLog));
+
+            // Buat notifikasi untuk petugas penanggung jawab jika ada
+            if ($activeTicket->user_id) {
+                $notif = \App\Models\NotifikasiInternal::create([
+                    'user_id' => $activeTicket->user_id,
+                    'judul' => "Pesan baru dari {$activeTicket->nama_pemohon} pada Tiket #{$activeTicket->id}",
+                    'is_read' => false,
+                ]);
+                Broadcast::safe(new \App\Events\NotificationCreated($notif));
+            }
 
             return response()->json([
                 'status' => true,
@@ -132,6 +147,8 @@ class WhatsAppWebhookController extends Controller
 
             return $ticket;
         });
+
+        Broadcast::safe(new TicketCreated($ticket));
 
         // Kirim balasan konfirmasi tiket ke WhatsApp pemohon
         $confirmationReply = $this->foonteService->sendTicketCreatedNotification($sender, $ticket, $inboxid);

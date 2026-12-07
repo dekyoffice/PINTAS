@@ -51,10 +51,6 @@ class MiscController extends Controller
         return $this->chatbotSettings();
     }
 
-    /**
-     * "Tim" pada mobile dipetakan ke tabel bidang_staf milik PINTAS,
-     * karena aplikasi web PINTAS hanya memiliki satu tingkat unit kerja.
-     */
     public function tims(): JsonResponse
     {
         $bidang = BidangStaf::withCount('users')->orderBy('nama_bidang')->get();

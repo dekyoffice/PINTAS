@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers\Staf;
 
+use App\Events\MessageCreated;
+use App\Events\NotificationCreated;
+use App\Events\TicketUpdated;
 use App\Http\Controllers\Controller;
+use App\Support\Broadcast;
 use Illuminate\Http\Request;
 use App\Models\Ticket;
 use App\Models\Layanan;
@@ -85,6 +89,8 @@ class StafController extends Controller
             ]);
         });
 
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'takeover'));
+
         return redirect()->route('staf.tiket-saya')->with('success', "Tiket #{$ticket->id} berhasil diambil dan dimasukkan ke tugas aktif Anda.");
     }
 
@@ -157,7 +163,9 @@ class StafController extends Controller
             'target_user_id.exists' => 'Staf bidang tujuan tidak valid.',
         ]);
 
-        DB::transaction(function () use ($request, $ticket) {
+        $notification = null;
+
+        DB::transaction(function () use ($request, $ticket, &$notification) {
             $ticket->update([
                 'id_layanan' => $request->id_layanan,
                 'user_id' => $request->target_user_id,
@@ -172,12 +180,17 @@ class StafController extends Controller
             ]);
 
             // Kirim notifikasi ke staf penerima
-            NotifikasiInternal::create([
+            $notification = NotifikasiInternal::create([
                 'user_id' => $request->target_user_id,
                 'judul' => "Tiket #{$ticket->id} telah didisposisikan kepada Anda oleh " . Auth::user()->name,
                 'is_read' => false,
             ]);
         });
+
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'transfer'));
+        if ($notification) {
+            Broadcast::safe(new NotificationCreated($notification));
+        }
 
         return redirect()->route('staf.tiket-saya')->with('success', "Tiket #{$ticket->id} berhasil dialihkan ke staf bidang tujuan.");
     }
@@ -202,6 +215,8 @@ class StafController extends Controller
                 'aksi' => 'selesai',
             ]);
         });
+
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'close'));
 
         return redirect()->route('staf.tiket-saya')->with('success', "Tiket #{$ticket->id} berhasil diselesaikan.");
     }
@@ -465,11 +480,13 @@ class StafController extends Controller
             $messageContent = $messageText;
         }
 
-        WaLog::create([
+        $waLog = WaLog::create([
             'ticket_id' => $ticket->id,
             'sender_type' => 'pegawai',
             'message' => $messageContent,
         ]);
+
+        Broadcast::safe(new MessageCreated($ticket, $waLog));
 
         return redirect()->route('staf.tickets.chat', $ticket->id)
             ->with('success', 'Pesan balasan' . ($filePath ? ' dan foto lampiran' : '') . ' berhasil terkirim ke WhatsApp pemohon.');
@@ -498,6 +515,8 @@ class StafController extends Controller
                 'aksi' => 'update_label',
             ]);
         });
+
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'update'));
 
         return back()->with('success', "Layanan tiket #{$ticket->id} berhasil diperbarui.");
     }

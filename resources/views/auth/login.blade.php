@@ -83,7 +83,7 @@
                 value="{{ old('email') }}" 
                 required 
                 autocomplete="email"
-                placeholder="masukkan email Anda" 
+                placeholder="masukkan email" 
                 class="w-full text-xs sm:text-sm rounded-xl border @error('email') border-rose-400 bg-rose-50/20 @else border-gray-200 bg-white @enderror pl-10 pr-10 py-2.5 text-gray-800 focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary font-medium transition-colors"
                 oninput="validateEmail(this)"
               />
@@ -96,7 +96,7 @@
           <!-- Password Input -->
           <div>
             <div class="flex items-center justify-between mb-1.5">
-              <label class="block text-xs font-bold text-gray-800 uppercase tracking-wider" for="password">Password</label>
+              <label class="block text-xs font-bold text-gray-800 uppercase tracking-wider" for="password">Kata Sandi</label>
             </div>
             <div class="relative flex items-center">
               <span class="absolute left-3.5 text-gray-400 text-sm pointer-events-none">

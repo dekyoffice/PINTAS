@@ -2,7 +2,11 @@
 
 namespace App\Http\Controllers\Frontdesk;
 
+use App\Events\MessageCreated;
+use App\Events\NotificationCreated;
+use App\Events\TicketUpdated;
 use App\Http\Controllers\Controller;
+use App\Support\Broadcast;
 use Illuminate\Http\Request;
 use App\Models\Ticket;
 use App\Models\Layanan;
@@ -87,6 +91,8 @@ class FrontdeskController extends Controller
             ]);
         });
 
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'takeover'));
+
         return redirect()->route('frontdesk.ruang-kerja')
             ->with('success', "Tiket #{$ticket->id} berhasil diambil ke ruang kerja Anda.");
     }
@@ -100,7 +106,9 @@ class FrontdeskController extends Controller
             'target_user_id' => 'required|exists:users,id',
         ]);
 
-        DB::transaction(function () use ($request, $ticket) {
+        $notification = null;
+
+        DB::transaction(function () use ($request, $ticket, &$notification) {
             $ticket->update([
                 'user_id' => $request->target_user_id,
                 'status' => 'progress',
@@ -113,12 +121,17 @@ class FrontdeskController extends Controller
                 'aksi' => 'didistribusikan',
             ]);
 
-            NotifikasiInternal::create([
+            $notification = NotifikasiInternal::create([
                 'user_id' => $request->target_user_id,
                 'judul' => "Tiket #{$ticket->id} telah didistribusikan kepada Anda oleh Front Desk (" . Auth::user()->name . ")",
                 'is_read' => false,
             ]);
         });
+
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'transfer'));
+        if ($notification) {
+            Broadcast::safe(new NotificationCreated($notification));
+        }
 
         return redirect()->route('frontdesk.index')
             ->with('success', "Tiket #{$ticket->id} berhasil didistribusikan ke staf bidang.");
@@ -147,6 +160,8 @@ class FrontdeskController extends Controller
                 'aksi' => 'update_label',
             ]);
         });
+
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'update'));
 
         return back()->with('success', "Layanan tiket #{$ticket->id} berhasil diperbarui.");
     }
@@ -218,6 +233,8 @@ class FrontdeskController extends Controller
                 'aksi' => 'selesai',
             ]);
         });
+
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'close'));
 
         return redirect()->route('frontdesk.ruang-kerja')
             ->with('success', "Tiket #{$ticket->id} berhasil diselesaikan.");
@@ -292,8 +309,9 @@ class FrontdeskController extends Controller
         // ]);
 
         $previousUserId = $ticket->user_id;
+        $notification = null;
 
-        DB::transaction(function () use ($request, $ticket, $previousUserId) {
+        DB::transaction(function () use ($request, $ticket, $previousUserId, &$notification) {
             $ticket->update([
                 'user_id' => null,
                 'status' => 'open',
@@ -308,13 +326,18 @@ class FrontdeskController extends Controller
 
             // Notify staf yang tiketnya ditarik
             if ($previousUserId) {
-                NotifikasiInternal::create([
+                $notification = NotifikasiInternal::create([
                     'user_id' => $previousUserId,
                     'judul' => "Tiket #{$ticket->id} telah ditarik kembali oleh Front Desk. Alasan: {$request->alasan}",
                     'is_read' => false,
                 ]);
             }
         });
+
+        Broadcast::safe(new TicketUpdated($ticket->fresh(), 'return'));
+        if ($notification) {
+            Broadcast::safe(new NotificationCreated($notification));
+        }
 
         return redirect()->route('frontdesk.monitoring')
             ->with('success', "Tiket #{$ticket->id} berhasil ditarik kembali ke antrean utama.");
@@ -625,11 +648,13 @@ class FrontdeskController extends Controller
             $messageContent = $messageText;
         }
 
-        WaLog::create([
+        $waLog = WaLog::create([
             'ticket_id' => $ticket->id,
             'sender_type' => 'pegawai',
             'message' => $messageContent,
         ]);
+
+        Broadcast::safe(new MessageCreated($ticket, $waLog));
 
         return redirect()->route('frontdesk.tickets.chat', $ticket->id)
             ->with('success', 'Pesan balasan' . ($filePath ? ' dan foto lampiran' : '') . ' berhasil terkirim ke WhatsApp pemohon.');

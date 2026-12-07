@@ -296,6 +296,23 @@ class DashboardController extends Controller
             ])
             ->values();
 
+        // Satu bidang diperlakukan sebagai satu "tim" agar dashboard mobile
+        // dapat menampilkan status dan performa unit kerja pengguna.
+        $jumlahAnggota = User::where('bidang_id', $bidang->id)
+            ->where('role', 'staf_bidang')
+            ->count();
+        $anggotaAktif = User::where('bidang_id', $bidang->id)
+            ->where('role', 'staf_bidang')
+            ->whereIn(
+                'id',
+                Ticket::where('status', 'progress')
+                    ->whereNotNull('user_id')
+                    ->select('user_id')
+            )
+            ->count();
+        $totalBidang = (clone $base())->count();
+        $selesaiBidang = (clone $base())->where('status', 'selesai')->count();
+
         return response()->json([
             'data' => [
                 'bidang' => [
@@ -309,8 +326,25 @@ class DashboardController extends Controller
                 'tiket_baru' => $tiketBaru,
                 'tiket_aktif' => $tiketAktif,
                 'perlu_perhatian' => $perluPerhatian,
-                'status_tim' => [],
-                'performa_tim' => [],
+                'status_tim' => [
+                    [
+                        'id' => $bidang->id,
+                        'nama_tim' => $bidang->nama_bidang,
+                        'jumlah_anggota' => $jumlahAnggota,
+                        'anggota_aktif' => $anggotaAktif,
+                    ],
+                ],
+                'performa_tim' => [
+                    [
+                        'tim' => $bidang->nama_bidang,
+                        'tim_id' => $bidang->id,
+                        'tiket' => $totalBidang,
+                        'selesai' => $selesaiBidang,
+                        'progres' => $totalBidang > 0
+                            ? round($selesaiBidang / $totalBidang * 100, 1)
+                            : 0,
+                    ],
+                ],
                 'performa_pegawai' => $performaPegawai,
                 'tren' => $this->dailySeries($days),
                 'kategori' => $kategori,
